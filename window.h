@@ -3,8 +3,8 @@
 #include <GLFW/glfw3.h>
 #include <string>
 
-class Window {
-
+class Window
+{
     public:
 
         // Window constructor and destructor
@@ -15,6 +15,9 @@ class Window {
         
         // Check if the window should close
         bool shouldClose() { return glfwWindowShouldClose(window); }
+
+        // Create a Vulkan surface for the window
+        void createWindowSurface(VkInstance instance, VkSurfaceKHR *surface);
         
     private:
     

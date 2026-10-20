@@ -1,9 +1,10 @@
 #pragma once
+#include "device.h"
 #include "window.h"
 #include "pipeline.h"
 
-class FirstApp {
-    
+class FirstApp
+{
     public:
 
         // Window dimensions
@@ -16,7 +17,14 @@ class FirstApp {
 
         // Create a window
         Window Window{WIDTH, HEIGHT, "Hello Vulkan!"};
-        
-        // Create a graphics pipeline
-        Pipeline Pipeline{"shaders/simple_shader.vert.spv", "shaders/simple_shader.frag.spv"};
+
+        // Create a device associated with the window
+        Device Device{Window};
+
+        // Create a graphics pipeline with the specified shader file paths and default configuration info
+        Pipeline Pipeline{
+            Device,
+            "shaders/simple_shader.vert.spv",
+            "shaders/simple_shader.frag.spv",
+            Pipeline::defaultPipelineConfigInfo(WIDTH, HEIGHT)};
 };

@@ -1,4 +1,5 @@
 #include "window.h"
+#include <stdexcept>
 
 Window::Window(int w, int h, std::string name) : width{w}, height{h}, windowName{name}
 {
@@ -9,6 +10,12 @@ Window::~Window()
 {
     glfwDestroyWindow(window);
     glfwTerminate();
+}
+
+void Window::createWindowSurface(VkInstance instance, VkSurfaceKHR *surface)
+{
+    if (glfwCreateWindowSurface(instance, window, nullptr, surface) != VK_SUCCESS)
+        throw std::runtime_error("failed to craete window surface");
 }
 
 void Window::initWindow()
