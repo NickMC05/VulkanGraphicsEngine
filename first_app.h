@@ -1,5 +1,6 @@
 #pragma once
 #include "window.h"
+#include "pipeline.h"
 
 class FirstApp {
     
@@ -15,4 +16,7 @@ class FirstApp {
 
         // Create a window
         Window Window{WIDTH, HEIGHT, "Hello Vulkan!"};
+        
+        // Create a graphics pipeline
+        Pipeline Pipeline{"shaders/simple_shader.vert.spv", "shaders/simple_shader.frag.spv"};
 };
