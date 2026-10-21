@@ -16,6 +16,9 @@ class Window
         // Check if the window should close
         bool shouldClose() { return glfwWindowShouldClose(window); }
 
+        // Get the window extent
+        VkExtent2D getExtent() { return {static_cast<uint32_t>(width), static_cast<uint32_t>(height)}; }
+
         // Create a Vulkan surface for the window
         void createWindowSurface(VkInstance instance, VkSurfaceKHR *surface);
         

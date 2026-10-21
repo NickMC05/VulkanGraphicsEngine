@@ -7,7 +7,6 @@ struct PipelineConfigInfo
 {
     VkViewport viewport;
     VkRect2D scissor;
-    VkPipelineViewportStateCreateInfo viewportInfo;
     VkPipelineInputAssemblyStateCreateInfo inputAssemblyInfo;
     VkPipelineRasterizationStateCreateInfo rasterizationInfo;
     VkPipelineMultisampleStateCreateInfo multisampleInfo;
@@ -32,6 +31,9 @@ class Pipeline
         ~Pipeline();
         Pipeline(const Pipeline&) = delete;
         void operator=(const Pipeline&) = delete;
+
+        // Bind the graphics pipeline to a command buffer
+        void bind(VkCommandBuffer commandBuffer);
 
         // Static method to provide default pipeline configuration info
         static PipelineConfigInfo defaultPipelineConfigInfo(uint32_t width, uint32_t height);

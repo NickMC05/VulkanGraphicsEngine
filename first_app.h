@@ -1,7 +1,10 @@
 #pragma once
-#include "device.h"
 #include "window.h"
+#include "device.h"
+#include "swap_chain.h"
 #include "pipeline.h"
+#include <memory>
+#include <vector>
 
 class FirstApp
 {
@@ -11,9 +14,21 @@ class FirstApp
         static constexpr int WIDTH = 800;
         static constexpr int HEIGHT = 600;
 
+        // Constructor and destructor
+        FirstApp();
+        ~FirstApp();
+        FirstApp(const FirstApp &) = delete;
+        FirstApp &operator=(const FirstApp &) = delete;
+
         void run();
 
     private:
+
+        // Helper methods for creating Vulkan resources and managing the rendering loop
+        void createPipelineLayout();
+        void createPipeline();
+        void createCommandBuffers();
+        void drawFrame();
 
         // Create a window
         Window Window{WIDTH, HEIGHT, "Hello Vulkan!"};
@@ -21,10 +36,15 @@ class FirstApp
         // Create a device associated with the window
         Device Device{Window};
 
-        // Create a graphics pipeline with the specified shader file paths and default configuration info
-        Pipeline Pipeline{
-            Device,
-            "shaders/simple_shader.vert.spv",
-            "shaders/simple_shader.frag.spv",
-            Pipeline::defaultPipelineConfigInfo(WIDTH, HEIGHT)};
+        // Create a swap chain for the device and window
+        SwapChain SwapChain{Device, Window.getExtent()};
+
+        // Create a graphics pipeline for the device and swap chain
+        std::unique_ptr<Pipeline> pipeline;
+
+        // Create a pipeline layout for the graphics pipeline
+        VkPipelineLayout pipelineLayout;
+
+        // Create command buffers for rendering
+        std::vector<VkCommandBuffer> commandBuffers;
 };
