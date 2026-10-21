@@ -12,8 +12,8 @@ class Model
         // Vertex structure representing a single vertex in the model
         struct Vertex
         {
-            // Position of the vertex
             glm::vec2 position;
+            glm::vec3 color;
 
             // Static methods to get binding and attribute descriptions for the vertex input
             static std::vector<VkVertexInputBindingDescription> getBindingDescriptions();

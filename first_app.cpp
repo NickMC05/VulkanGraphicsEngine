@@ -32,12 +32,10 @@ void FirstApp::run()
 
 void FirstApp::loadModels()
 {
-    // Define the vertices for a simple triangle model
     std::vector<Model::Vertex> vertices{
-        { {  0.0f, -0.5f } },
-        { {  0.5f,  0.5f } },
-        { { -0.5f,  0.5f } }
-    };
+        { {  0.0f, -0.5f }, { 1.0f, 0.0f, 0.0f } },
+        { {  0.5f,  0.5f }, { 0.0f, 1.0f, 0.0f } },
+        { { -0.5f,  0.5f }, { 0.0f, 0.0f, 1.0f } }};
 
     // Create a model using the defined vertices and the device
     model = std::make_unique<Model>(Device, vertices);
