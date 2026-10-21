@@ -4,6 +4,7 @@
 
 FirstApp::FirstApp()
 {
+    loadModels();
     createPipelineLayout();
     createPipeline();
     createCommandBuffers();
@@ -27,6 +28,19 @@ void FirstApp::run()
 
     // Wait for the device to finish all operations before exiting
     vkDeviceWaitIdle(Device.device());
+}
+
+void FirstApp::loadModels()
+{
+    // Define the vertices for a simple triangle model
+    std::vector<Model::Vertex> vertices{
+        { {  0.0f, -0.5f } },
+        { {  0.5f,  0.5f } },
+        { { -0.5f,  0.5f } }
+    };
+
+    // Create a model using the defined vertices and the device
+    model = std::make_unique<Model>(Device, vertices);
 }
 
 void FirstApp::createPipelineLayout()
@@ -102,9 +116,10 @@ void FirstApp::createCommandBuffers()
         // Begin the render pass and bind the graphics pipeline
         vkCmdBeginRenderPass(commandBuffers[i], &renderPassInfo, VK_SUBPASS_CONTENTS_INLINE);
 
-        // Bind the graphics pipeline and issue a draw command to render a triangle
+        // Bind the graphics pipeline and draw the model
         pipeline->bind(commandBuffers[i]);
-        vkCmdDraw(commandBuffers[i], 3, 1, 0, 0);
+        model->bind(commandBuffers[i]);
+        model->draw(commandBuffers[i]);
 
         // End the render pass and finish recording commands into the command buffer
         vkCmdEndRenderPass(commandBuffers[i]);

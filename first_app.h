@@ -3,6 +3,7 @@
 #include "device.h"
 #include "swap_chain.h"
 #include "pipeline.h"
+#include "model.h"
 #include <memory>
 #include <vector>
 
@@ -24,7 +25,7 @@ class FirstApp
 
     private:
 
-        // Helper methods for creating Vulkan resources and managing the rendering loop
+        void loadModels();
         void createPipelineLayout();
         void createPipeline();
         void createCommandBuffers();
@@ -47,4 +48,7 @@ class FirstApp
 
         // Create command buffers for rendering
         std::vector<VkCommandBuffer> commandBuffers;
+
+        // Create a model for rendering
+        std::unique_ptr<Model> model;
 };
