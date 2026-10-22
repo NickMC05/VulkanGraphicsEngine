@@ -12,24 +12,27 @@ class Window
         ~Window();
         Window(const Window &) = delete;
         Window &operator=(const Window &) = delete;
-        
-        // Check if the window should close
-        bool shouldClose() { return glfwWindowShouldClose(window); }
 
-        // Get the window extent
+        bool shouldClose() { return glfwWindowShouldClose(window); }
         VkExtent2D getExtent() { return {static_cast<uint32_t>(width), static_cast<uint32_t>(height)}; }
+        bool wasWindowResized() { return framebufferResized; }
+        void resetWindowResizedFlag() { framebufferResized = false; }
 
         // Create a Vulkan surface for the window
         void createWindowSurface(VkInstance instance, VkSurfaceKHR *surface);
         
     private:
+
+        // Callback function for window resize events
+        static void framebufferResizeCallback(GLFWwindow *window, int width, int height);
     
         // Initialize the window
         void initWindow();
 
         // Window dimensions
-        const int width;
-        const int height;
+        int width;
+        int height;
+        bool framebufferResized = false;
 
         // Window name
         std::string windowName;

@@ -6,7 +6,7 @@ FirstApp::FirstApp()
 {
     loadModels();
     createPipelineLayout();
-    createPipeline();
+    recreateSwapChain();
     createCommandBuffers();
 }
 
@@ -33,9 +33,9 @@ void FirstApp::run()
 void FirstApp::loadModels()
 {
     std::vector<Model::Vertex> vertices{
-        { {  0.0f, -0.5f }, { 1.0f, 0.0f, 0.0f } },
-        { {  0.5f,  0.5f }, { 0.0f, 1.0f, 0.0f } },
-        { { -0.5f,  0.5f }, { 0.0f, 0.0f, 1.0f } }};
+        {{0.0f, -0.5f}, {1.0f, 0.0f, 0.0f}},
+        {{0.5f, 0.5f}, {0.0f, 1.0f, 0.0f}},
+        {{-0.5f, 0.5f}, {0.0f, 0.0f, 1.0f}}};
 
     // Create a model using the defined vertices and the device
     model = std::make_unique<Model>(Device, vertices);
@@ -56,9 +56,10 @@ void FirstApp::createPipelineLayout()
 
 void FirstApp::createPipeline()
 {
-    // Create a default pipeline configuration info object and set the render pass and pipeline layout
-    auto pipelineConfig = Pipeline::defaultPipelineConfigInfo(SwapChain.width(), SwapChain.height());
-    pipelineConfig.renderPass = SwapChain.getRenderPass();
+    // Set up the pipeline configuration info with default values
+    PipelineConfigInfo pipelineConfig{};
+    Pipeline::defaultPipelineConfigInfo(pipelineConfig);
+    pipelineConfig.renderPass = swapChain->getRenderPass();
     pipelineConfig.pipelineLayout = pipelineLayout;
 
     // Create a graphics pipeline
@@ -72,7 +73,7 @@ void FirstApp::createPipeline()
 void FirstApp::createCommandBuffers()
 {
     // Resize the command buffers vector to match the number of swap chain images
-    commandBuffers.resize(SwapChain.imageCount());
+    commandBuffers.resize(swapChain->imageCount());
 
     // Allocate command buffers from the device's command pool
     VkCommandBufferAllocateInfo allocInfo{};
@@ -83,60 +84,134 @@ void FirstApp::createCommandBuffers()
 
     if (vkAllocateCommandBuffers(Device.device(), &allocInfo, commandBuffers.data()) != VK_SUCCESS)
         throw std::runtime_error("failed to allocate command buffers!");
+}
 
-    // Record commands for each command buffer
-    for (int i = 0; i < commandBuffers.size(); i++)
+void FirstApp::freeCommandBuffers()
+{
+    vkFreeCommandBuffers(
+        Device.device(),
+        Device.getCommandPool(),
+        static_cast<uint32_t>(commandBuffers.size()),
+        commandBuffers.data());
+    
+    commandBuffers.clear();
+}
+
+void FirstApp::recreateSwapChain()
+{
+    // Check if the window is minimized (width or height is zero) and wait for events until it is not minimized
+    auto extent = Window.getExtent();
+    while (extent.width == 0 || extent.height == 0)
     {
-        // Begin recording commands into the command buffer
-        VkCommandBufferBeginInfo beginInfo{};
-        beginInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
-
-        if (vkBeginCommandBuffer(commandBuffers[i], &beginInfo) != VK_SUCCESS)
-            throw std::runtime_error("failed to begin recording command buffer!");
-
-        // Set up the render pass begin info structure for the current command buffer
-        VkRenderPassBeginInfo renderPassInfo{};
-        renderPassInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
-        renderPassInfo.renderPass = SwapChain.getRenderPass();
-        renderPassInfo.framebuffer = SwapChain.getFrameBuffer(i);
-
-        // Set the render area to cover the entire swap chain extent
-        renderPassInfo.renderArea.offset = {0, 0};
-        renderPassInfo.renderArea.extent = SwapChain.getSwapChainExtent();
-
-        // Define clear values for the color and depth attachments
-        std::array<VkClearValue, 2> clearValues{};
-        clearValues[0].color = {0.1f, 0.1f, 0.1f, 1.0f};
-        clearValues[1].depthStencil = {1.0f, 0};
-        renderPassInfo.clearValueCount = static_cast<uint32_t>(clearValues.size());
-        renderPassInfo.pClearValues = clearValues.data();
-
-        // Begin the render pass and bind the graphics pipeline
-        vkCmdBeginRenderPass(commandBuffers[i], &renderPassInfo, VK_SUBPASS_CONTENTS_INLINE);
-
-        // Bind the graphics pipeline and draw the model
-        pipeline->bind(commandBuffers[i]);
-        model->bind(commandBuffers[i]);
-        model->draw(commandBuffers[i]);
-
-        // End the render pass and finish recording commands into the command buffer
-        vkCmdEndRenderPass(commandBuffers[i]);
-        if (vkEndCommandBuffer(commandBuffers[i]) != VK_SUCCESS)
-            throw std::runtime_error("failed to record command buffer!");
+        extent = Window.getExtent();
+        glfwWaitEvents();
     }
+    vkDeviceWaitIdle(Device.device());
+
+    // Create a new swap chain or recreate the existing one based on the current window extent
+    if (swapChain == nullptr)
+    {
+        swapChain = std::make_unique<SwapChain>(Device, extent);
+    }
+    else
+    {
+        swapChain = std::make_unique<SwapChain>(Device, extent, std::move(swapChain));
+        if (swapChain->imageCount() != commandBuffers.size())
+        {
+            freeCommandBuffers();
+            createCommandBuffers();
+        }
+    }
+
+    // If render pass compatible do nothing, else create new pipeline
+    createPipeline();
+}
+
+void FirstApp::recordCommandBuffer(int imageIndex)
+{
+    if (vkResetCommandBuffer(commandBuffers[imageIndex], 0) != VK_SUCCESS)
+        throw std::runtime_error("failed to reset command buffer!");
+
+    // Begin recording commands into the command buffer
+    VkCommandBufferBeginInfo beginInfo{};
+    beginInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
+
+    if (vkBeginCommandBuffer(commandBuffers[imageIndex], &beginInfo) != VK_SUCCESS)
+        throw std::runtime_error("failed to begin recording command buffer!");
+
+    // Set up the render pass begin info structure for the current command buffer
+    VkRenderPassBeginInfo renderPassInfo{};
+    renderPassInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
+    renderPassInfo.renderPass = swapChain->getRenderPass();
+    renderPassInfo.framebuffer = swapChain->getFrameBuffer(imageIndex);
+
+    // Set the render area to cover the entire swap chain extent
+    renderPassInfo.renderArea.offset = {0, 0};
+    renderPassInfo.renderArea.extent = swapChain->getSwapChainExtent();
+
+    // Define clear values for the color and depth attachments
+    std::array<VkClearValue, 2> clearValues{};
+    clearValues[0].color = {0.1f, 0.1f, 0.1f, 1.0f};
+    clearValues[1].depthStencil = {1.0f, 0};
+    renderPassInfo.clearValueCount = static_cast<uint32_t>(clearValues.size());
+    renderPassInfo.pClearValues = clearValues.data();
+
+    // Begin the render pass and bind the graphics pipeline
+    vkCmdBeginRenderPass(commandBuffers[imageIndex], &renderPassInfo, VK_SUBPASS_CONTENTS_INLINE);
+
+    // Set up the viewport and scissor for the current command buffer
+    VkViewport viewport{};
+    viewport.x = 0.0f;
+    viewport.y = 0.0f;
+    viewport.width = static_cast<float>(swapChain->getSwapChainExtent().width);
+    viewport.height = static_cast<float>(swapChain->getSwapChainExtent().height);
+    viewport.minDepth = 0.0f;
+    viewport.maxDepth = 1.0f;
+    VkRect2D scissor{{0, 0}, swapChain->getSwapChainExtent()};
+
+    // Set the viewport and scissor for the command buffer
+    vkCmdSetViewport(commandBuffers[imageIndex], 0, 1, &viewport);
+    vkCmdSetScissor(commandBuffers[imageIndex], 0, 1, &scissor);
+
+    // Bind the graphics pipeline and draw the model
+    pipeline->bind(commandBuffers[imageIndex]);
+    model->bind(commandBuffers[imageIndex]);
+    model->draw(commandBuffers[imageIndex]);
+
+    // End the render pass and finish recording commands into the command buffer
+    vkCmdEndRenderPass(commandBuffers[imageIndex]);
+    if (vkEndCommandBuffer(commandBuffers[imageIndex]) != VK_SUCCESS)
+        throw std::runtime_error("failed to record command buffer!");
 }
 
 void FirstApp::drawFrame()
 {
-    // Acquire the next available image from the swap chain and submit the recorded command buffer for rendering
+    // Acquire the next available image from the swap chain for rendering
     uint32_t imageIndex;
-    auto result = SwapChain.acquireNextImage(&imageIndex);
+    auto result = swapChain->acquireNextImage(&imageIndex);
+
+    // If the swap chain is out of date (e.g., window resized), recreate it and return
+    if (result == VK_ERROR_OUT_OF_DATE_KHR)
+    {
+        recreateSwapChain();
+        return;
+    }
 
     if (result != VK_SUCCESS && result != VK_SUBOPTIMAL_KHR)
         throw std::runtime_error("failed to acquire swap chain image!");
 
-    // Submit the command buffer for rendering and present the rendered image to the swap chain
-    result = SwapChain.submitCommandBuffers(&commandBuffers[imageIndex], &imageIndex);
+    // Record commands into the command buffer for the acquired image
+    recordCommandBuffer(imageIndex);
+
+    // Submit the command buffer for rendering and present the rendered image
+    result = swapChain->submitCommandBuffers(&commandBuffers[imageIndex], &imageIndex);
+    if (result == VK_ERROR_OUT_OF_DATE_KHR || result == VK_SUBOPTIMAL_KHR || Window.wasWindowResized())
+    {
+        Window.resetWindowResizedFlag();
+        recreateSwapChain();
+        return;
+    }
+
     if (result != VK_SUCCESS)
         throw std::runtime_error("failed to present swap chain image!");
 }

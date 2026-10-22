@@ -29,7 +29,10 @@ class FirstApp
         void createPipelineLayout();
         void createPipeline();
         void createCommandBuffers();
+        void freeCommandBuffers();
         void drawFrame();
+        void recreateSwapChain();
+        void recordCommandBuffer(int imageIndex);
 
         // Create a window
         Window Window{WIDTH, HEIGHT, "Hello Vulkan!"};
@@ -38,7 +41,7 @@ class FirstApp
         Device Device{Window};
 
         // Create a swap chain for the device and window
-        SwapChain SwapChain{Device, Window.getExtent()};
+        std::unique_ptr<SwapChain> swapChain;
 
         // Create a graphics pipeline for the device and swap chain
         std::unique_ptr<Pipeline> pipeline;
