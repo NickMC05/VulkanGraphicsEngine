@@ -1,10 +1,8 @@
 #pragma once
-#include "window.h"
 #include "device.h"
-#include "swap_chain.h"
-#include "pipeline.h"
-#include "model.h"
 #include "game_object.h"
+#include "renderer.h"
+#include "window.h"
 #include <memory>
 #include <vector>
 
@@ -27,33 +25,10 @@ class FirstApp
     private:
 
         void loadGameObjects();
-        void createPipelineLayout();
-        void createPipeline();
-        void createCommandBuffers();
-        void freeCommandBuffers();
-        void drawFrame();
-        void recreateSwapChain();
-        void recordCommandBuffer(int imageIndex);
-        void renderGameObjects(VkCommandBuffer commandBuffer);
 
-        // Create a window
-        Window Window{WIDTH, HEIGHT, "Hello Vulkan!"};
+        Window window{WIDTH, HEIGHT, "Hello Vulkan!"};
+        Device device{window};
+        Renderer renderer{window, device};
 
-        // Create a device associated with the window
-        Device Device{Window};
-
-        // Create a swap chain for the device and window
-        std::unique_ptr<SwapChain> swapChain;
-
-        // Create a graphics pipeline for the device and swap chain
-        std::unique_ptr<Pipeline> pipeline;
-
-        // Create a pipeline layout for the graphics pipeline
-        VkPipelineLayout pipelineLayout;
-
-        // Create command buffers for rendering
-        std::vector<VkCommandBuffer> commandBuffers;
-
-        // Create a model for rendering
         std::vector<GameObject> gameObjects;
 };
