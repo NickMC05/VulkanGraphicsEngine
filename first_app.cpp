@@ -1,6 +1,16 @@
 #include "first_app.h"
 #include <array>
 #include <stdexcept>
+#define GLM_FORCE_RADIANS
+#define GLM_FORCE_DEPTH_ZERO_TO_ONE
+#include <glm/glm.hpp>
+
+// Push constant data structure for passing data to shaders
+struct SimplePushConstantData
+{
+    glm::vec2 offset;
+    alignas(16) glm::vec3 color;
+};
 
 FirstApp::FirstApp()
 {
@@ -43,12 +53,19 @@ void FirstApp::loadModels()
 
 void FirstApp::createPipelineLayout()
 {
+    // Define a push constant range for passing data to shaders
+    VkPushConstantRange pushConstantRange{};
+    pushConstantRange.stageFlags = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT;
+    pushConstantRange.offset = 0;
+    pushConstantRange.size = sizeof(SimplePushConstantData);
+
+    // Set up the pipeline layout create info structure
     VkPipelineLayoutCreateInfo pipelineLayoutInfo{};
     pipelineLayoutInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
     pipelineLayoutInfo.setLayoutCount = 0;
     pipelineLayoutInfo.pSetLayouts = nullptr;
-    pipelineLayoutInfo.pushConstantRangeCount = 0;
-    pipelineLayoutInfo.pPushConstantRanges = nullptr;
+    pipelineLayoutInfo.pushConstantRangeCount = 1;
+    pipelineLayoutInfo.pPushConstantRanges = &pushConstantRange;
 
     if (vkCreatePipelineLayout(Device.device(), &pipelineLayoutInfo, nullptr, &pipelineLayout) != VK_SUCCESS)
         throw std::runtime_error("failed to create pipeline layout!");
@@ -93,7 +110,7 @@ void FirstApp::freeCommandBuffers()
         Device.getCommandPool(),
         static_cast<uint32_t>(commandBuffers.size()),
         commandBuffers.data());
-    
+
     commandBuffers.clear();
 }
 
@@ -129,8 +146,9 @@ void FirstApp::recreateSwapChain()
 
 void FirstApp::recordCommandBuffer(int imageIndex)
 {
-    if (vkResetCommandBuffer(commandBuffers[imageIndex], 0) != VK_SUCCESS)
-        throw std::runtime_error("failed to reset command buffer!");
+    // Record commands into the command buffer for rendering a frame
+    static int frame = 30;
+    frame = (frame + 1) % 100;
 
     // Begin recording commands into the command buffer
     VkCommandBufferBeginInfo beginInfo{};
@@ -151,7 +169,7 @@ void FirstApp::recordCommandBuffer(int imageIndex)
 
     // Define clear values for the color and depth attachments
     std::array<VkClearValue, 2> clearValues{};
-    clearValues[0].color = {0.1f, 0.1f, 0.1f, 1.0f};
+    clearValues[0].color = {0.01f, 0.01f, 0.01f, 1.0f};
     clearValues[1].depthStencil = {1.0f, 0};
     renderPassInfo.clearValueCount = static_cast<uint32_t>(clearValues.size());
     renderPassInfo.pClearValues = clearValues.data();
@@ -173,10 +191,30 @@ void FirstApp::recordCommandBuffer(int imageIndex)
     vkCmdSetViewport(commandBuffers[imageIndex], 0, 1, &viewport);
     vkCmdSetScissor(commandBuffers[imageIndex], 0, 1, &scissor);
 
-    // Bind the graphics pipeline and draw the model
+    // Bind the graphics pipeline
     pipeline->bind(commandBuffers[imageIndex]);
     model->bind(commandBuffers[imageIndex]);
-    model->draw(commandBuffers[imageIndex]);
+
+    // Loop to draw multiple instances of the model with different offsets and colors
+    for (int j = 0; j < 4; j++)
+    {
+        // Set the offset and color for the current instance of the model using push constants
+        SimplePushConstantData push{};
+        push.offset = {-0.5f + frame * 0.02f, -0.4f + j * 0.25f};
+        push.color = {0.0f, 0.0f, 0.2f + 0.2f * j};
+
+        // Push the constant data to the shaders for the current command buffer
+        vkCmdPushConstants(
+            commandBuffers[imageIndex],
+            pipelineLayout,
+            VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT,
+            0,
+            sizeof(SimplePushConstantData),
+            &push);
+        
+        // Draw the model using the command buffer
+        model->draw(commandBuffers[imageIndex]);
+    }
 
     // End the render pass and finish recording commands into the command buffer
     vkCmdEndRenderPass(commandBuffers[imageIndex]);
