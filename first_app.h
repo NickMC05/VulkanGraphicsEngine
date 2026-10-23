@@ -4,6 +4,7 @@
 #include "swap_chain.h"
 #include "pipeline.h"
 #include "model.h"
+#include "game_object.h"
 #include <memory>
 #include <vector>
 
@@ -25,7 +26,7 @@ class FirstApp
 
     private:
 
-        void loadModels();
+        void loadGameObjects();
         void createPipelineLayout();
         void createPipeline();
         void createCommandBuffers();
@@ -33,6 +34,7 @@ class FirstApp
         void drawFrame();
         void recreateSwapChain();
         void recordCommandBuffer(int imageIndex);
+        void renderGameObjects(VkCommandBuffer commandBuffer);
 
         // Create a window
         Window Window{WIDTH, HEIGHT, "Hello Vulkan!"};
@@ -53,5 +55,5 @@ class FirstApp
         std::vector<VkCommandBuffer> commandBuffers;
 
         // Create a model for rendering
-        std::unique_ptr<Model> model;
+        std::vector<GameObject> gameObjects;
 };

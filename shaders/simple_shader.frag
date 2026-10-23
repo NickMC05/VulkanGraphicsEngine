@@ -9,6 +9,7 @@ layout (location = 0) out vec4 outColor;
 // Per-draw transform and color data
 layout(push_constant) uniform Push
 {
+    mat2 transform;
     vec2 offset;
     vec3 color;
 }

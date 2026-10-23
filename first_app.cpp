@@ -4,17 +4,19 @@
 #define GLM_FORCE_RADIANS
 #define GLM_FORCE_DEPTH_ZERO_TO_ONE
 #include <glm/glm.hpp>
+#include <glm/gtc/constants.hpp>
 
 // Push constant data structure for passing data to shaders
 struct SimplePushConstantData
 {
+    glm::mat2 transform{1.0f};
     glm::vec2 offset;
     alignas(16) glm::vec3 color;
 };
 
 FirstApp::FirstApp()
 {
-    loadModels();
+    loadGameObjects();
     createPipelineLayout();
     recreateSwapChain();
     createCommandBuffers();
@@ -40,15 +42,28 @@ void FirstApp::run()
     vkDeviceWaitIdle(Device.device());
 }
 
-void FirstApp::loadModels()
+void FirstApp::loadGameObjects()
 {
     std::vector<Model::Vertex> vertices{
-        {{0.0f, -0.5f}, {1.0f, 0.0f, 0.0f}},
-        {{0.5f, 0.5f}, {0.0f, 1.0f, 0.0f}},
-        {{-0.5f, 0.5f}, {0.0f, 0.0f, 1.0f}}};
+        { {  0.0f, -0.5f }, { 1.0f, 0.0f, 0.0f } },
+        { {  0.5f,  0.5f }, { 0.0f, 1.0f, 0.0f } },
+        { { -0.5f,  0.5f }, { 0.0f, 0.0f, 1.0f } }};
 
-    // Create a model using the defined vertices and the device
-    model = std::make_unique<Model>(Device, vertices);
+    // Create a shared pointer to a Model instance using the device and vertex data
+    auto model = std::make_shared<Model>(Device, vertices);
+
+    // Create a GameObject instance for the triangle
+    auto triangle = GameObject::createGameObject();
+    triangle.model = model;
+    triangle.color = {.1f, .8f, .1f};
+
+    // Set the transformation properties for the triangle GameObject
+    triangle.transform2d.translation.x = .2f;
+    triangle.transform2d.scale = {2.f, .5f};
+    triangle.transform2d.rotation = .25f * glm::two_pi<float>();
+
+    // Add the triangle GameObject to the gameObjects vector
+    gameObjects.push_back(std::move(triangle));
 }
 
 void FirstApp::createPipelineLayout()
@@ -114,6 +129,38 @@ void FirstApp::freeCommandBuffers()
     commandBuffers.clear();
 }
 
+void FirstApp::drawFrame()
+{
+    // Acquire the next available image from the swap chain for rendering
+    uint32_t imageIndex;
+    auto result = swapChain->acquireNextImage(&imageIndex);
+
+    // If the swap chain is out of date (e.g., window resized), recreate it and return
+    if (result == VK_ERROR_OUT_OF_DATE_KHR)
+    {
+        recreateSwapChain();
+        return;
+    }
+
+    if (result != VK_SUCCESS && result != VK_SUBOPTIMAL_KHR)
+        throw std::runtime_error("failed to acquire swap chain image!");
+
+    // Record commands into the command buffer for the acquired image
+    recordCommandBuffer(imageIndex);
+
+    // Submit the command buffer for rendering and present the rendered image
+    result = swapChain->submitCommandBuffers(&commandBuffers[imageIndex], &imageIndex);
+    if (result == VK_ERROR_OUT_OF_DATE_KHR || result == VK_SUBOPTIMAL_KHR || Window.wasWindowResized())
+    {
+        Window.resetWindowResizedFlag();
+        recreateSwapChain();
+        return;
+    }
+
+    if (result != VK_SUCCESS)
+        throw std::runtime_error("failed to present swap chain image!");
+}
+
 void FirstApp::recreateSwapChain()
 {
     // Check if the window is minimized (width or height is zero) and wait for events until it is not minimized
@@ -146,10 +193,6 @@ void FirstApp::recreateSwapChain()
 
 void FirstApp::recordCommandBuffer(int imageIndex)
 {
-    // Record commands into the command buffer for rendering a frame
-    static int frame = 30;
-    frame = (frame + 1) % 100;
-
     // Begin recording commands into the command buffer
     VkCommandBufferBeginInfo beginInfo{};
     beginInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
@@ -191,30 +234,8 @@ void FirstApp::recordCommandBuffer(int imageIndex)
     vkCmdSetViewport(commandBuffers[imageIndex], 0, 1, &viewport);
     vkCmdSetScissor(commandBuffers[imageIndex], 0, 1, &scissor);
 
-    // Bind the graphics pipeline
-    pipeline->bind(commandBuffers[imageIndex]);
-    model->bind(commandBuffers[imageIndex]);
-
-    // Loop to draw multiple instances of the model with different offsets and colors
-    for (int j = 0; j < 4; j++)
-    {
-        // Set the offset and color for the current instance of the model using push constants
-        SimplePushConstantData push{};
-        push.offset = {-0.5f + frame * 0.02f, -0.4f + j * 0.25f};
-        push.color = {0.0f, 0.0f, 0.2f + 0.2f * j};
-
-        // Push the constant data to the shaders for the current command buffer
-        vkCmdPushConstants(
-            commandBuffers[imageIndex],
-            pipelineLayout,
-            VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT,
-            0,
-            sizeof(SimplePushConstantData),
-            &push);
-        
-        // Draw the model using the command buffer
-        model->draw(commandBuffers[imageIndex]);
-    }
+    // Render the game objects in the scene
+    renderGameObjects(commandBuffers[imageIndex]);
 
     // End the render pass and finish recording commands into the command buffer
     vkCmdEndRenderPass(commandBuffers[imageIndex]);
@@ -222,34 +243,32 @@ void FirstApp::recordCommandBuffer(int imageIndex)
         throw std::runtime_error("failed to record command buffer!");
 }
 
-void FirstApp::drawFrame()
+void FirstApp::renderGameObjects(VkCommandBuffer commandBuffer)
 {
-    // Acquire the next available image from the swap chain for rendering
-    uint32_t imageIndex;
-    auto result = swapChain->acquireNextImage(&imageIndex);
+    pipeline->bind(commandBuffer);
 
-    // If the swap chain is out of date (e.g., window resized), recreate it and return
-    if (result == VK_ERROR_OUT_OF_DATE_KHR)
+    for (auto& obj : gameObjects)
     {
-        recreateSwapChain();
-        return;
+        // Continuously update the rotation of the GameObject using a small increment and wrap it around using the two_pi constant
+        obj.transform2d.rotation = glm::mod(obj.transform2d.rotation + 0.01f, glm::two_pi<float>());
+
+        // Set up the push constant data for the current GameObject
+        SimplePushConstantData push{};
+        push.offset = obj.transform2d.translation;
+        push.color = obj.color;
+        push.transform = obj.transform2d.mat2();
+
+        // Push the constant data to the shaders for the current command buffer
+        vkCmdPushConstants(
+            commandBuffer,
+            pipelineLayout,
+            VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT,
+            0,
+            sizeof(SimplePushConstantData),
+            &push);
+
+        // Bind the model associated with the current GameObject and draw it
+        obj.model->bind(commandBuffer);
+        obj.model->draw(commandBuffer);
     }
-
-    if (result != VK_SUCCESS && result != VK_SUBOPTIMAL_KHR)
-        throw std::runtime_error("failed to acquire swap chain image!");
-
-    // Record commands into the command buffer for the acquired image
-    recordCommandBuffer(imageIndex);
-
-    // Submit the command buffer for rendering and present the rendered image
-    result = swapChain->submitCommandBuffers(&commandBuffers[imageIndex], &imageIndex);
-    if (result == VK_ERROR_OUT_OF_DATE_KHR || result == VK_SUBOPTIMAL_KHR || Window.wasWindowResized())
-    {
-        Window.resetWindowResizedFlag();
-        recreateSwapChain();
-        return;
-    }
-
-    if (result != VK_SUCCESS)
-        throw std::runtime_error("failed to present swap chain image!");
 }
