@@ -1,6 +1,6 @@
 include .env
 
-CFLAGS = -std=c++17 -I. -I"include" -I"$(VULKAN_SDK_PATH)/include" -I"include/glfw-3.5.1.bin.WIN64/include"
+CFLAGS = -std=c++17 -I. -I"include" -I"$(VULKAN_SDK_PATH)/include" -I"include/glfw-3.5.1.bin.WIN64/include" -I"$(TINYOBJ_PATH)"
 LDFLAGS = -L"include/glfw-3.5.1.bin.WIN64/lib-mingw-w64" -lglfw3 "$(VULKAN_SDK_PATH)/lib/vulkan-1.lib" -lgdi32 -luser32 -lshell32
 GLSLC = "$(VULKAN_SDK_PATH)\Bin\glslc.exe"
 

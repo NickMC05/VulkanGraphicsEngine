@@ -72,10 +72,6 @@ void SimpleRenderSystem::renderGameObjects(VkCommandBuffer commandBuffer, std::v
 
     for (auto &obj : gameObjects)
     {
-        // Update the rotation of the GameObject for animation purposes
-        obj.transform.rotation.y = glm::mod(obj.transform.rotation.y + 0.01f, glm::two_pi<float>());
-        obj.transform.rotation.x = glm::mod(obj.transform.rotation.x + 0.005f, glm::two_pi<float>());
-
         // Set up the push constant data for the current GameObject
         SimplePushConstantData push{};
         push.color = obj.color;

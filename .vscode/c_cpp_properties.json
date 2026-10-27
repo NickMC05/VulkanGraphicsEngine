@@ -6,7 +6,8 @@
                 "${workspaceFolder}/**",
                 "${workspaceFolder}/include/glfw-3.5.1.bin.WIN64/include",
                 "${env:VULKAN_SDK}/Include",
-                "C:/Program Files/Unity/Hub/Editor/6000.0.25f1/Editor/Data/PlaybackEngines/AndroidPlayer/NDK/sources/third_party/vulkan/src/include"
+                "C:/Program Files/Unity/Hub/Editor/6000.0.25f1/Editor/Data/PlaybackEngines/AndroidPlayer/NDK/sources/third_party/vulkan/src/include",
+                "${workspaceFolder}/include/tinyobjloader"
             ],
             "defines": [
                 "_DEBUG",
