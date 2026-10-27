@@ -62,7 +62,7 @@ void SimpleRenderSystem::createPipeline(VkRenderPass renderPass)
         pipelineConfig);
 }
 
-void SimpleRenderSystem::renderGameObjects(VkCommandBuffer commandBuffer, std::vector<GameObject> &gameObjects)
+void SimpleRenderSystem::renderGameObjects(VkCommandBuffer commandBuffer, std::vector<GameObject> &gameObjects, const Camera &camera)
 {
     // Bind the graphics pipeline to the command buffer
     pipeline->bind(commandBuffer);
@@ -76,7 +76,7 @@ void SimpleRenderSystem::renderGameObjects(VkCommandBuffer commandBuffer, std::v
         // Set up the push constant data for the current GameObject
         SimplePushConstantData push{};
         push.color = obj.color;
-        push.transform = obj.transform.mat4();
+        push.transform = camera.getProjection() * obj.transform.mat4();
 
         // Push the constant data to the shaders for the current command buffer
         vkCmdPushConstants(

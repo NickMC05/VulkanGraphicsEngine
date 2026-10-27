@@ -1,4 +1,5 @@
 #include "first_app.h"
+#include "camera.h"
 #include "simple_render_system.h"
 #include <array>
 #include <stdexcept>
@@ -19,10 +20,17 @@ void FirstApp::run()
     // Create an instance of the SimpleRenderSystem class, which handles rendering of game objects
     SimpleRenderSystem simpleRenderSystem{device, renderer.getSwapChainRenderPass()};
 
+    Camera camera{};
+
     while (!window.shouldClose())
     {
         // Poll for window events (e.g., keyboard, mouse, etc.)
         glfwPollEvents();
+
+        // Set the camera's projection matrix to an orthographic/perspective projection based on the aspect ratio of the renderer
+        float aspect = renderer.getAspectRatio();
+        // camera.setOrthographicProjection(-aspect, aspect, -1.f, 1.f, -1.f, 1.f);
+        camera.setPerspectiveProjection(glm::radians(50.f), aspect, 0.1f, 10.f);
 
         if (auto commandBuffer = renderer.beginFrame())
         {
@@ -30,7 +38,7 @@ void FirstApp::run()
             renderer.beginSwapChainRenderPass(commandBuffer);
 
             // Render the game objects using the provided command buffer
-            simpleRenderSystem.renderGameObjects(commandBuffer, gameObjects);
+            simpleRenderSystem.renderGameObjects(commandBuffer, gameObjects, camera);
 
             // End the render pass for the swap chain
             renderer.endSwapChainRenderPass(commandBuffer);
@@ -112,7 +120,7 @@ void FirstApp::loadGameObjects()
     std::shared_ptr<Model> model = createCubeModel(device, {.0f, .0f, .0f});
     auto cube = GameObject::createGameObject();
     cube.model = model;
-    cube.transform.translation = {.0f, .0f, .5f};
+    cube.transform.translation = {.0f, .0f, 2.5f};
     cube.transform.scale = {.5f, .5f, .5f};
     gameObjects.push_back(std::move(cube));
 }
