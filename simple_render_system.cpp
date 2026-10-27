@@ -10,9 +10,8 @@
 // Push constant data structure for passing data to shaders
 struct SimplePushConstantData
 {
-    glm::mat2 transform{1.f};
-    glm::vec2 offset;
-    alignas(16) glm::vec3 color;
+    glm::mat4 transform{1.f};
+    alignas(16) glm::vec3 color{};
 };
 
 SimpleRenderSystem::SimpleRenderSystem(Device &device, VkRenderPass renderPass)
@@ -70,14 +69,14 @@ void SimpleRenderSystem::renderGameObjects(VkCommandBuffer commandBuffer, std::v
 
     for (auto &obj : gameObjects)
     {
-        // Continuously update the rotation of the GameObject using a small increment and wrap it around using the two_pi constant
-        obj.transform2d.rotation = glm::mod(obj.transform2d.rotation + 0.01f, glm::two_pi<float>());
+        // Update the rotation of the GameObject for animation purposes
+        obj.transform.rotation.y = glm::mod(obj.transform.rotation.y + 0.01f, glm::two_pi<float>());
+        obj.transform.rotation.x = glm::mod(obj.transform.rotation.x + 0.005f, glm::two_pi<float>());
 
         // Set up the push constant data for the current GameObject
         SimplePushConstantData push{};
-        push.offset = obj.transform2d.translation;
         push.color = obj.color;
-        push.transform = obj.transform2d.mat2();
+        push.transform = obj.transform.mat4();
 
         // Push the constant data to the shaders for the current command buffer
         vkCmdPushConstants(
