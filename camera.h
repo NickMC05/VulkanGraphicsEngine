@@ -11,10 +11,17 @@ class Camera
         void setOrthographicProjection(float left, float right, float top, float bottom, float near, float far);
         void setPerspectiveProjection(float fovy, float aspect, float near, float far);
 
-        // Get the current projection matrix of the camera
+        // Set the camera's view matrix to look in a specific direction from a given position with an up vector
+        void setViewDirection(glm::vec3 position, glm::vec3 direction, glm::vec3 up = glm::vec3{0.f, -1.f, 0.f});
+        void setViewTarget(glm::vec3 position, glm::vec3 target, glm::vec3 up = glm::vec3{0.f, -1.f, 0.f});
+        void setViewYXZ(glm::vec3 position, glm::vec3 rotation);
+
+        // Set the camera's view matrix to look at a target point from a given position with an up vector
         const glm::mat4 &getProjection() const { return projectionMatrix; }
+        const glm::mat4 &getView() const { return viewMatrix; }
 
     private:
 
         glm::mat4 projectionMatrix{1.f};
+        glm::mat4 viewMatrix{1.f};
 };

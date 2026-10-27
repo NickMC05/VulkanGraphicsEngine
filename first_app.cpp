@@ -22,6 +22,8 @@ void FirstApp::run()
 
     Camera camera{};
 
+    camera.setViewTarget(glm::vec3{-1.f, -2.f, -20.f}, glm::vec3{0.f, 0.f, 2.5f});
+
     while (!window.shouldClose())
     {
         // Poll for window events (e.g., keyboard, mouse, etc.)
@@ -30,7 +32,7 @@ void FirstApp::run()
         // Set the camera's projection matrix to an orthographic/perspective projection based on the aspect ratio of the renderer
         float aspect = renderer.getAspectRatio();
         // camera.setOrthographicProjection(-aspect, aspect, -1.f, 1.f, -1.f, 1.f);
-        camera.setPerspectiveProjection(glm::radians(50.f), aspect, 0.1f, 10.f);
+        camera.setPerspectiveProjection(glm::radians(50.f), aspect, 0.1f, 100.f);
 
         if (auto commandBuffer = renderer.beginFrame())
         {
