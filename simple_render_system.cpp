@@ -11,7 +11,7 @@
 struct SimplePushConstantData
 {
     glm::mat4 transform{1.f};
-    alignas(16) glm::vec3 color{};
+    glm::mat4 normalMatrix{1.f};
 };
 
 SimpleRenderSystem::SimpleRenderSystem(Device &device, VkRenderPass renderPass)
@@ -74,8 +74,11 @@ void SimpleRenderSystem::renderGameObjects(VkCommandBuffer commandBuffer, std::v
     {
         // Set up the push constant data for the current GameObject
         SimplePushConstantData push{};
-        push.color = obj.color;
-        push.transform = projectionView * obj.transform.mat4();
+
+        // Calculate the model matrix for the current GameObject and set the transform and normal matrix in the push constant data
+        auto modelMatrix = obj.transform.mat4();
+        push.transform = projectionView * modelMatrix;
+        push.normalMatrix = obj.transform.normalMatrix();
 
         // Push the constant data to the shaders for the current command buffer
         vkCmdPushConstants(

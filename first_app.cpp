@@ -64,13 +64,27 @@ void FirstApp::run()
 
 void FirstApp::loadGameObjects()
 {
-    // Load a 3D model from a file and create a game object with the loaded model
-    std::shared_ptr<Model> model = Model::createModelFromFile(device, "models/robot-copernicus/source/low.zip/low.obj");
-    // std::shared_ptr<Model> model = Model::createModelFromFile(device, "models/testing/smooth_vase.obj");
-    // std::shared_ptr<Model> model = Model::createModelFromFile(device, "models/testing/colored_cube.obj");
+    // Flat vase
+    std::shared_ptr<Model> model = Model::createModelFromFile(device, "models/testing/flat_vase.obj");
+    auto flatVase = GameObject::createGameObject();
+    flatVase.model = model;
+    flatVase.transform.translation = {-.5f, .5f, 2.5f};
+    flatVase.transform.scale = {3.f, 1.5f, 3.f};
+    gameObjects.push_back(std::move(flatVase));
+
+    // Smooth vase
+    model = Model::createModelFromFile(device, "models/testing/smooth_vase.obj");
+    auto smoothVase = GameObject::createGameObject();
+    smoothVase.model = model;
+    smoothVase.transform.translation = {.5f, .5f, 2.5f};
+    smoothVase.transform.scale = {3.f, 1.5f, 3.f};
+    gameObjects.push_back(std::move(smoothVase));
+
+    // Robot Copernicus
+    model = Model::createModelFromFile(device, "models/robot-copernicus/source/low.zip/low.obj");
     auto gameObject = GameObject::createGameObject();
     gameObject.model = model;
-    gameObject.transform.translation = {.0f, .0f, 2.5f};
+    gameObject.transform.translation = {0.f, 0.5f, 3.5f};
     gameObject.transform.rotation = {glm::radians(180.f), .0f, .0f};
     gameObject.transform.scale = glm::vec3{0.5f};
     gameObjects.push_back(std::move(gameObject));
