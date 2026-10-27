@@ -20,8 +20,15 @@ class Model
             static std::vector<VkVertexInputAttributeDescription> getAttributeDescriptions();
         };
 
+        // Builder structure for constructing a model with vertices and indices
+        struct Builder
+        {
+            std::vector<Vertex> vertices{};
+            std::vector<uint32_t> indices{};
+        };
+
         // Model class constructor and destructor
-        Model(Device &device, const std::vector<Vertex> &vertices);
+        Model(Device &device, const Model::Builder &builder);
         ~Model();
         Model(const Model &) = delete;
         Model &operator=(const Model &) = delete;
@@ -32,10 +39,17 @@ class Model
     private:
 
         void createVertexBuffers(const std::vector<Vertex> &vertices);
+        void createIndexBuffers(const std::vector<uint32_t> &indices);
 
         // Reference to the device class
         Device &device;
         VkBuffer vertexBuffer;
         VkDeviceMemory vertexBufferMemory;
         uint32_t vertexCount;
+
+        // Index buffer and related properties
+        bool hasIndexBuffer = false;
+        VkBuffer indexBuffer;
+        VkDeviceMemory indexBufferMemory;
+        uint32_t indexCount;
 };
