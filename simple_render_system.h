@@ -1,6 +1,7 @@
 #pragma once
 #include "camera.h"
 #include "device.h"
+#include "frame_info.h"
 #include "game_object.h"
 #include "pipeline.h"
 #include <memory>
@@ -17,9 +18,8 @@ class SimpleRenderSystem
         SimpleRenderSystem &operator=(const SimpleRenderSystem &) = delete;
 
         void renderGameObjects(
-            VkCommandBuffer commandBuffer,
-            std::vector<GameObject> &gameObjects,
-            const Camera &camera);
+            FrameInfo &frameInfo,
+            std::vector<GameObject> &gameObjects);
 
     private:
 

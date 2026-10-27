@@ -1,14 +1,23 @@
 #include "first_app.h"
+#include "buffer.h"
 #include "camera.h"
 #include "keyboard_movement_controller.h"
 #include "simple_render_system.h"
 #include <array>
 #include <chrono>
 #include <stdexcept>
+#include <numeric>
 #define GLM_FORCE_RADIANS
 #define GLM_FORCE_DEPTH_ZERO_TO_ONE
 #include <glm/glm.hpp>
 #include <glm/gtc/constants.hpp>
+
+// Push constant data structure for passing data to shaders
+struct GlobalUbo
+{
+    glm::mat4 projectionView{1.f};
+    glm::vec3 lightDirection = glm::normalize(glm::vec3{1.f, -3.f, -1.f});
+};
 
 FirstApp::FirstApp()
 {
@@ -19,6 +28,19 @@ FirstApp::~FirstApp() {}
 
 void FirstApp::run()
 {
+    // Create UBO buffers for each frame in flight to store global uniform data
+    std::vector<std::unique_ptr<Buffer>> uboBuffers(SwapChain::MAX_FRAMES_IN_FLIGHT);
+    for (int i = 0; i < uboBuffers.size(); i++)
+    {
+        uboBuffers[i] = std::make_unique<Buffer>(
+            device,
+            sizeof(GlobalUbo),
+            1,
+            VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT,
+            VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT);
+        uboBuffers[i]->map();
+    }
+
     // Create a simple render system for rendering game objects
     SimpleRenderSystem simpleRenderSystem{device, renderer.getSwapChainRenderPass()};
 
@@ -50,9 +72,18 @@ void FirstApp::run()
 
         if (auto commandBuffer = renderer.beginFrame())
         {
-            // Begin the render pass for the swap chain and render the game objects using the simple render system
+            int frameIndex = renderer.getFrameIndex();
+            FrameInfo frameInfo{frameIndex, frameTime, commandBuffer, camera};
+
+            // Update
+            GlobalUbo ubo{};
+            ubo.projectionView = camera.getProjection() * camera.getView();
+            uboBuffers[frameIndex]->writeToBuffer(&ubo);
+            uboBuffers[frameIndex]->flush();
+
+            // Render
             renderer.beginSwapChainRenderPass(commandBuffer);
-            simpleRenderSystem.renderGameObjects(commandBuffer, gameObjects, camera);
+            simpleRenderSystem.renderGameObjects(frameInfo, gameObjects);
             renderer.endSwapChainRenderPass(commandBuffer);
             renderer.endFrame();
         }
