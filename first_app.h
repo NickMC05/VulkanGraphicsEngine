@@ -1,4 +1,5 @@
 #pragma once
+#include "descriptors.h"
 #include "device.h"
 #include "game_object.h"
 #include "renderer.h"
@@ -30,5 +31,6 @@ class FirstApp
         Device device{window};
         Renderer renderer{window, device};
 
+        std::unique_ptr<DescriptorPool> globalPool{};
         std::vector<GameObject> gameObjects;
 };

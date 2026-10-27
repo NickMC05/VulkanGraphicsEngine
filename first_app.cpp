@@ -21,6 +21,12 @@ struct GlobalUbo
 
 FirstApp::FirstApp()
 {
+    // Create a descriptor pool for allocating descriptor sets for uniform buffers
+    globalPool = DescriptorPool::Builder(device)
+        .setMaxSets(SwapChain::MAX_FRAMES_IN_FLIGHT)
+        .addPoolSize(VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, SwapChain::MAX_FRAMES_IN_FLIGHT)
+        .build();
+
     loadGameObjects();
 }
 
@@ -41,9 +47,26 @@ void FirstApp::run()
         uboBuffers[i]->map();
     }
 
-    // Create a simple render system for rendering game objects
-    SimpleRenderSystem simpleRenderSystem{device, renderer.getSwapChainRenderPass()};
+    // Create a descriptor set layout for the global uniform buffer and allocate descriptor sets for each frame in flight
+    auto globalSetLayout = DescriptorSetLayout::Builder(device)
+                            .addBinding(0, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, VK_SHADER_STAGE_VERTEX_BIT)
+                            .build();
 
+    // Create descriptor sets for each frame in flight and write the UBO buffer info to the descriptor sets
+    std::vector<VkDescriptorSet> globalDescriptorSets(SwapChain::MAX_FRAMES_IN_FLIGHT);
+    for (int i = 0; i < globalDescriptorSets.size(); i++) {
+        auto bufferInfo = uboBuffers[i]->descriptorInfo();
+        DescriptorWriter(*globalSetLayout, *globalPool)
+            .writeBuffer(0, &bufferInfo)
+            .build(globalDescriptorSets[i]);
+    }
+
+    // Create a simple render system for rendering game objects with the global descriptor set layout
+    SimpleRenderSystem simpleRenderSystem{
+        device,
+        renderer.getSwapChainRenderPass(),
+        globalSetLayout->getDescriptorSetLayout()};
+    
     // Create a camera and a viewer object for controlling the camera's position and orientation
     Camera camera{};
     auto viewerObject = GameObject::createGameObject();
@@ -73,7 +96,12 @@ void FirstApp::run()
         if (auto commandBuffer = renderer.beginFrame())
         {
             int frameIndex = renderer.getFrameIndex();
-            FrameInfo frameInfo{frameIndex, frameTime, commandBuffer, camera};
+            FrameInfo frameInfo{
+                frameIndex,
+                frameTime,
+                commandBuffer,
+                camera,
+                globalDescriptorSets[frameIndex]};
 
             // Update
             GlobalUbo ubo{};
