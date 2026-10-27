@@ -1,7 +1,9 @@
 #include "first_app.h"
 #include "camera.h"
+#include "keyboard_movement_controller.h"
 #include "simple_render_system.h"
 #include <array>
+#include <chrono>
 #include <stdexcept>
 #define GLM_FORCE_RADIANS
 #define GLM_FORCE_DEPTH_ZERO_TO_ONE
@@ -17,35 +19,41 @@ FirstApp::~FirstApp() {}
 
 void FirstApp::run()
 {
-    // Create an instance of the SimpleRenderSystem class, which handles rendering of game objects
+    // Create a simple render system for rendering game objects
     SimpleRenderSystem simpleRenderSystem{device, renderer.getSwapChainRenderPass()};
 
+    // Create a camera and a viewer object for controlling the camera's position and orientation
     Camera camera{};
+    auto viewerObject = GameObject::createGameObject();
+    KeyboardMovementController cameraController{};
 
-    camera.setViewTarget(glm::vec3{-1.f, -2.f, -20.f}, glm::vec3{0.f, 0.f, 2.5f});
+    // Set the camera's projection matrix to an orthographic/perspective projection based on the aspect ratio of the renderer
+    auto currentTime = std::chrono::high_resolution_clock::now();
 
     while (!window.shouldClose())
     {
         // Poll for window events (e.g., keyboard, mouse, etc.)
         glfwPollEvents();
 
-        // Set the camera's projection matrix to an orthographic/perspective projection based on the aspect ratio of the renderer
+        // Calculate the time elapsed since the last frame to determine the delta time (dt)
+        auto newTime = std::chrono::high_resolution_clock::now();
+        float frameTime = std::chrono::duration<float, std::chrono::seconds::period>(newTime - currentTime).count();
+        currentTime = newTime;
+
+        // Move the camera based on user input and update the camera's view matrix accordingly
+        cameraController.moveInPlaneXZ(window.getGLFWwindow(), frameTime, viewerObject);
+        camera.setViewYXZ(viewerObject.transform.translation, viewerObject.transform.rotation);
+
+        // Set the camera's projection matrix to a perspective projection with a field of view of 50 degrees, the aspect ratio of the renderer, and near/far clipping planes
         float aspect = renderer.getAspectRatio();
-        // camera.setOrthographicProjection(-aspect, aspect, -1.f, 1.f, -1.f, 1.f);
-        camera.setPerspectiveProjection(glm::radians(50.f), aspect, 0.1f, 100.f);
+        camera.setPerspectiveProjection(glm::radians(50.f), aspect, 0.1f, 10.f);
 
         if (auto commandBuffer = renderer.beginFrame())
         {
-            // Begin the render pass for the swap chain
+            // Begin the render pass for the swap chain and render the game objects using the simple render system
             renderer.beginSwapChainRenderPass(commandBuffer);
-
-            // Render the game objects using the provided command buffer
             simpleRenderSystem.renderGameObjects(commandBuffer, gameObjects, camera);
-
-            // End the render pass for the swap chain
             renderer.endSwapChainRenderPass(commandBuffer);
-
-            // End the frame and present the rendered image
             renderer.endFrame();
         }
     }
