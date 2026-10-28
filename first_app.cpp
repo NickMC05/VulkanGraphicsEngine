@@ -16,7 +16,9 @@
 struct GlobalUbo
 {
     glm::mat4 projectionView{1.f};
-    glm::vec3 lightDirection = glm::normalize(glm::vec3{1.f, -3.f, -1.f});
+    glm::vec4 ambientLightColor{1.f, 1.f, 1.f, .02f};   // w = ambient intensity
+    glm::vec3 lightPosition{-1.f};
+    alignas(16) glm::vec4 lightColor{1.f};              // w = light intensity
 };
 
 FirstApp::FirstApp()
@@ -70,6 +72,7 @@ void FirstApp::run()
     // Create a camera and a viewer object for controlling the camera's position and orientation
     Camera camera{};
     auto viewerObject = GameObject::createGameObject();
+    viewerObject.transform.translation.z = -2.5f;
     KeyboardMovementController cameraController{};
 
     // Set the camera's projection matrix to an orthographic/perspective projection based on the aspect ratio of the renderer
@@ -127,7 +130,7 @@ void FirstApp::loadGameObjects()
     std::shared_ptr<Model> model = Model::createModelFromFile(device, "models/testing/flat_vase.obj");
     auto flatVase = GameObject::createGameObject();
     flatVase.model = model;
-    flatVase.transform.translation = {-.5f, .5f, 2.5f};
+    flatVase.transform.translation = {-.5f, .5f, 0.f};
     flatVase.transform.scale = {3.f, 1.5f, 3.f};
     gameObjects.push_back(std::move(flatVase));
 
@@ -135,16 +138,24 @@ void FirstApp::loadGameObjects()
     model = Model::createModelFromFile(device, "models/testing/smooth_vase.obj");
     auto smoothVase = GameObject::createGameObject();
     smoothVase.model = model;
-    smoothVase.transform.translation = {.5f, .5f, 2.5f};
+    smoothVase.transform.translation = {.5f, .5f, 0.f};
     smoothVase.transform.scale = {3.f, 1.5f, 3.f};
     gameObjects.push_back(std::move(smoothVase));
 
     // Robot Copernicus
     model = Model::createModelFromFile(device, "models/robot-copernicus/source/low.zip/low.obj");
-    auto gameObject = GameObject::createGameObject();
-    gameObject.model = model;
-    gameObject.transform.translation = {0.f, 0.5f, 3.5f};
-    gameObject.transform.rotation = {glm::radians(180.f), .0f, .0f};
-    gameObject.transform.scale = glm::vec3{0.5f};
-    gameObjects.push_back(std::move(gameObject));
+    auto robot = GameObject::createGameObject();
+    robot.model = model;
+    robot.transform.translation = {0.f, 0.5f, 1.f};
+    robot.transform.rotation = {glm::radians(180.f), .0f, .0f};
+    robot.transform.scale = glm::vec3{0.5f};
+    gameObjects.push_back(std::move(robot));
+
+    // Floor
+    model = Model::createModelFromFile(device, "models/testing/quad.obj");
+    auto floor = GameObject::createGameObject();
+    floor.model = model;
+    floor.transform.translation = {0.f, 0.5f, 0.f};
+    floor.transform.scale = {3.f, 1.f, 3.f};
+    gameObjects.push_back(std::move(floor));
 }

@@ -12,8 +12,10 @@ layout(location = 0) out vec3 fragColor;
 // Stores shared scene data accessible to the shader.
 layout(set = 0, binding = 0) uniform GlobalUbo
 {
-    mat4 projectionViewMatrix; // Transforms world coordinates into clip space.
-    vec3 directionToLight;     // Defines the direction toward the light.
+    mat4 projectionViewMatrix;
+    vec4 ambientLightColor;
+    vec3 lightPosition;
+    vec4 lightColor;
 }
 ubo;
 
@@ -25,20 +27,19 @@ layout(push_constant) uniform Push
 }
 push;
 
-// Defines the minimum ambient brightness.
-const float AMBIENT = 0.02;
-
 void main()
 {
-    // Transforms the vertex position into clip space.
-    gl_Position = ubo.projectionViewMatrix * push.modelMatrix * vec4(position, 1.0);
+    vec4 positionWorld = push.modelMatrix * vec4(position, 1.0);
+    gl_Position = ubo.projectionViewMatrix * positionWorld;
 
-    // Transforms the normal for lighting calculations.
     vec3 normalWorldSpace = normalize(mat3(push.normalMatrix) * normal);
 
-    // Calculates brightness based on the surface angle to the light.
-    float lightIntensity = AMBIENT + max(dot(normalWorldSpace, ubo.directionToLight), 0);
+    vec3 directionToLight = ubo.lightPosition - positionWorld.xyz;
+    float attenuation = 1.0 / dot(directionToLight, directionToLight); // Distance squared
 
-    // Applies lighting to the vertex's base color.
-    fragColor = lightIntensity * color;
+    vec3 lightColor = ubo.lightColor.xyz * ubo.lightColor.w * attenuation;
+    vec3 ambientLight = ubo.ambientLightColor.xyz * ubo.ambientLightColor.w;
+    vec3 diffuseLight = lightColor * max(dot(normalWorldSpace, normalize(directionToLight)), 0);
+
+    fragColor = (diffuseLight + ambientLight) * color;
 }
