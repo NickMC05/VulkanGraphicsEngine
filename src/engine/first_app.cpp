@@ -2,7 +2,8 @@
 #include "buffer.h"
 #include "camera.h"
 #include "keyboard_movement_controller.h"
-#include "simple_render_system.h"
+#include "systems/simple_render_system.h"
+#include "systems/point_light_system.h"
 #include <array>
 #include <chrono>
 #include <stdexcept>
@@ -15,8 +16,9 @@
 // Push constant data structure for passing data to shaders
 struct GlobalUbo
 {
-    glm::mat4 projectionView{1.f};
-    glm::vec4 ambientLightColor{1.f, 1.f, 1.f, .02f};   // w = ambient intensity
+    glm::mat4 projection{1.f};
+    glm::mat4 view{1.f};
+    glm::vec4 ambientLightColor{1.f, 1.f, 1.f, .05f};   // w = ambient intensity
     glm::vec3 lightPosition{-1.f};
     alignas(16) glm::vec4 lightColor{1.f};              // w = light intensity
 };
@@ -68,7 +70,13 @@ void FirstApp::run()
         device,
         renderer.getSwapChainRenderPass(),
         globalSetLayout->getDescriptorSetLayout()};
-    
+
+    // Create a point light system for rendering point lights
+    PointLightSystem pointLightSystem{
+        device,
+        renderer.getSwapChainRenderPass(),
+        globalSetLayout->getDescriptorSetLayout()};
+
     // Create a camera and a viewer object for controlling the camera's position and orientation
     Camera camera{};
     auto viewerObject = GameObject::createGameObject();
@@ -109,13 +117,15 @@ void FirstApp::run()
 
             // Update
             GlobalUbo ubo{};
-            ubo.projectionView = camera.getProjection() * camera.getView();
+            ubo.projection = camera.getProjection();
+            ubo.view = camera.getView();
             uboBuffers[frameIndex]->writeToBuffer(&ubo);
             uboBuffers[frameIndex]->flush();
 
             // Render
             renderer.beginSwapChainRenderPass(commandBuffer);
             simpleRenderSystem.renderGameObjects(frameInfo);
+            pointLightSystem.render(frameInfo);
             renderer.endSwapChainRenderPass(commandBuffer);
             renderer.endFrame();
         }
