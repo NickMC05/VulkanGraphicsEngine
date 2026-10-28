@@ -5,6 +5,7 @@
 
 struct PipelineConfigInfo
 {
+    PipelineConfigInfo() = default;
     PipelineConfigInfo(const PipelineConfigInfo&) = delete;
     PipelineConfigInfo& operator=(const PipelineConfigInfo&) = delete;
 
@@ -43,6 +44,9 @@ class Pipeline
 
         // Static method to provide default pipeline configuration info
         static void defaultPipelineConfigInfo(PipelineConfigInfo& configInfo);
+
+        // Static method to enable alpha blending in the pipeline configuration
+        static void enableAlphaBlending(PipelineConfigInfo& configInfo);
 
     private:
 

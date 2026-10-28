@@ -116,8 +116,11 @@ void FirstApp::run()
 
             // Render
             renderer.beginSwapChainRenderPass(commandBuffer);
+
+            // Order here matters
             simpleRenderSystem.renderGameObjects(frameInfo);
             pointLightSystem.render(frameInfo);
+
             renderer.endSwapChainRenderPass(commandBuffer);
             renderer.endFrame();
         }

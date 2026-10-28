@@ -5,6 +5,7 @@
 #include <glm/gtc/constants.hpp>
 #include <array>
 #include <cassert>
+#include <map>
 #include <stdexcept>
 
 struct PointLightPushConstants
@@ -56,6 +57,7 @@ void PointLightSystem::createPipeline(VkRenderPass renderPass)
     // Set up the pipeline configuration info with default values
     PipelineConfigInfo pipelineConfig{};
     Pipeline::defaultPipelineConfigInfo(pipelineConfig);
+    Pipeline::enableAlphaBlending(pipelineConfig);
     pipelineConfig.attributeDescriptions.clear();
     pipelineConfig.bindingDescriptions.clear();
     pipelineConfig.renderPass = renderPass;
@@ -96,6 +98,19 @@ void PointLightSystem::update(FrameInfo &frameInfo, GlobalUbo &ubo)
 
 void PointLightSystem::render(FrameInfo &frameInfo)
 {
+    // Sort lights
+    std::map<float, GameObject::id_t> sorted;
+    for (auto& kv : frameInfo.gameObjects)
+    {
+        auto& obj = kv.second;
+        if (obj.pointLight == nullptr) continue;
+
+        // Calculate the distance from the camera to the point light
+        auto offset = frameInfo.camera.getPosition() - obj.transform.translation;
+        float distSquared = glm::dot(offset, offset);
+        sorted[distSquared] = obj.getId();
+    }
+
     // Bind the graphics pipeline to the command buffer
     pipeline->bind(frameInfo.commandBuffer);
 
@@ -111,10 +126,10 @@ void PointLightSystem::render(FrameInfo &frameInfo)
         nullptr);
 
     // Iterate through the game objects and render the point lights using push constants
-    for (auto& kv : frameInfo.gameObjects)
+    for (auto it = sorted.rbegin(); it != sorted.rend(); ++it)
     {
-        auto& obj = kv.second;
-        if (obj.pointLight == nullptr) continue;
+        // Use game obj id to find light object
+        auto& obj = frameInfo.gameObjects.at(it->second);
 
         // Set up the push constants for the point light's position, color, and radius
         PointLightPushConstants push{};

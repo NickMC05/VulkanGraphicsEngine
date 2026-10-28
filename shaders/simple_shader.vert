@@ -37,9 +37,16 @@ push;
 
 void main()
 {
+    // Transforms the vertex position into world space
     vec4 positionWorld = push.modelMatrix * vec4(position, 1.0);
+
+    // Projects the vertex into clip space for rendering
     gl_Position = ubo.projection * ubo.view * positionWorld;
+
+    // Transforms and normalizes the surface normal for lighting
     fragNormalWorld = normalize(mat3(push.normalMatrix) * normal);
+
+    // Passes the world position and base color to the fragment shader
     fragPosWorld = positionWorld.xyz;
     fragColor = color;
 }

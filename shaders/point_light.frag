@@ -31,6 +31,8 @@ layout(push_constant) uniform Push
 }
 push;
 
+const float M_PI = 3.1415926538;
+
 void main()
 {
     // Calculates the distance from the center of the square
@@ -43,5 +45,6 @@ void main()
     }
 
     // Colors the remaining pixels using the light's color
-    outColor = vec4(push.color.xyz, 1.0);
+    float cosDis = 0.5 * (cos(dis * M_PI) + 1.0);   // Ranges from 1 -> 0
+    outColor = vec4(push.color.xyz + 0.5 * cosDis, cosDis);
 }

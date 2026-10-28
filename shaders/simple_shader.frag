@@ -34,32 +34,38 @@ push;
 
 void main()
 {
+    // Initializes ambient lighting and specular lighting
     vec3 diffuseLight = ubo.ambientLightColor.xyz * ubo.ambientLightColor.w;
     vec3 specularLight = vec3(0.0);
     vec3 surfaceNormal = normalize(fragNormalWorld);
 
+    // Calculates the camera's world position and viewing direction
     vec3 cameraPosWorld = ubo.invView[3].xyz;
     vec3 viewDirection = normalize(cameraPosWorld - fragPosWorld);
 
+    // Calculates lighting contributions from each active point light
     for (int i = 0; i < ubo.numLights; i++)
     {
         PointLight light = ubo.pointLights[i];
         vec3 directionToLight = light.position.xyz - fragPosWorld;
+
+        // Reduces light intensity based on distance
         float attenuation = 1.0 / dot(directionToLight, directionToLight); // distance squared
         directionToLight = normalize(directionToLight);
 
+        // Calculates diffuse lighting based on the surface angle to the light
         float cosAngIncidence = max(dot(surfaceNormal, directionToLight), 0);
         vec3 intensity = light.color.xyz * light.color.w * attenuation;
-
         diffuseLight += intensity * cosAngIncidence;
 
-        // Specular lighting
+        // Calculates specular highlights using the Blinn-Phong model
         vec3 halfAngle = normalize(directionToLight + viewDirection);
         float blinnTerm = dot(surfaceNormal, halfAngle);
         blinnTerm = clamp(blinnTerm, 0, 1);
         blinnTerm = pow(blinnTerm, 512.0); // higher values -> sharper highlight
         specularLight += intensity * blinnTerm;
     }
-    
+
+    // Combines diffuse and specular lighting with the surface color
     outColor = vec4(diffuseLight * fragColor + specularLight * fragColor, 1.0);
 }
