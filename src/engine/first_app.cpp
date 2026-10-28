@@ -148,7 +148,7 @@ void FirstApp::loadGameObjects()
     auto robot = GameObject::createGameObject();
     robot.model = model;
     robot.transform.translation = {0.f, 0.5f, 1.f};
-    robot.transform.rotation = {glm::radians(180.f), .0f, .0f};
+    robot.transform.rotation = {glm::radians(180.f), 45.f, .0f};
     robot.transform.scale = glm::vec3{0.5f};
     gameObjects.emplace(robot.getId(), std::move(robot));
 

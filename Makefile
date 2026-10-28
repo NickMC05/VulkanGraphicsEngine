@@ -7,8 +7,8 @@ GLSLC = "$(VULKAN_SDK_PATH)\Bin\glslc.exe"
 SHADER_SOURCES = $(wildcard shaders/*.vert shaders/*.frag)
 SHADER_OUTPUTS = $(SHADER_SOURCES:%=%.spv)
 
-a.out.exe: $(wildcard *.cpp) $(wildcard *.h) $(SHADER_OUTPUTS)
-	g++ $(CFLAGS) -o a.out.exe *.cpp $(LDFLAGS)
+a.out.exe: $(wildcard src/engine/*.cpp) $(wildcard src/engine/*.h) $(SHADER_OUTPUTS)
+	g++ $(CFLAGS) -o a.out.exe $(wildcard src/engine/*.cpp) $(LDFLAGS)
 
 shaders/%.vert.spv: shaders/%.vert
 	$(GLSLC) $< -o $@
