@@ -9,22 +9,28 @@ layout(location = 0) out vec3 fragColor;
 layout(location = 1) out vec3 fragPosWorld;
 layout(location = 2) out vec3 fragNormalWorld;
 
-// Stores shared scene data accessible to the shader.
+struct PointLight
+{
+    vec4 position;  // Ignore w
+    vec4 color;     // w = intensity
+};
+
+// Stores shared scene data accessible to the shader
 layout(set = 0, binding = 0) uniform GlobalUbo
 {
     mat4 projection;
     mat4 view;
-    vec4 ambientLightColor;
-    vec3 lightPosition;
-    vec4 lightColor;
+    vec4 ambientLightColor;     // w = intensity
+    PointLight pointLights[10];
+    int numLights;
 }
 ubo;
 
-// Stores per-object transformation matrices.
+// Stores per-object transformation matrices
 layout(push_constant) uniform Push
 {
-    mat4 modelMatrix;  // Transforms the object's vertices.
-    mat4 normalMatrix; // Transforms surface normals for lighting.
+    mat4 modelMatrix;  // Transforms the object's vertices
+    mat4 normalMatrix; // Transforms surface normals for lighting
 }
 push;
 

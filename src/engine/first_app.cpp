@@ -13,16 +13,6 @@
 #include <glm/glm.hpp>
 #include <glm/gtc/constants.hpp>
 
-// Push constant data structure for passing data to shaders
-struct GlobalUbo
-{
-    glm::mat4 projection{1.f};
-    glm::mat4 view{1.f};
-    glm::vec4 ambientLightColor{1.f, 1.f, 1.f, .05f};   // w = ambient intensity
-    glm::vec3 lightPosition{-1.f};
-    alignas(16) glm::vec4 lightColor{1.f};              // w = light intensity
-};
-
 FirstApp::FirstApp()
 {
     // Create a descriptor pool for allocating descriptor sets for uniform buffers
@@ -119,6 +109,7 @@ void FirstApp::run()
             GlobalUbo ubo{};
             ubo.projection = camera.getProjection();
             ubo.view = camera.getView();
+            pointLightSystem.update(frameInfo, ubo);
             uboBuffers[frameIndex]->writeToBuffer(&ubo);
             uboBuffers[frameIndex]->flush();
 
@@ -169,4 +160,29 @@ void FirstApp::loadGameObjects()
     floor.transform.translation = {0.f, 0.5f, 0.f};
     floor.transform.scale = {3.f, 1.f, 3.f};
     gameObjects.emplace(floor.getId(), std::move(floor));
+
+    // Point lights
+    std::vector<glm::vec3> lightColors{
+        {1.f, .1f, .1f},
+        {.1f, .1f, 1.f},
+        {.1f, 1.f, .1f},
+        {1.f, 1.f, .1f},
+        {.1f, 1.f, 1.f},
+        {1.f, 1.f, 1.f}
+    };
+
+    for (int i = 0; i < lightColors.size(); i++)
+    {
+        auto pointLight = GameObject::makePointLight(0.2f);
+        pointLight.color = lightColors[i];
+
+        auto rotateLight = glm::rotate(
+            glm::mat4(1.f),
+            (i * glm::two_pi<float>()) / lightColors.size(),
+            {0.f, -1.f, 0.f});
+        
+        pointLight.transform.translation = glm::vec3(rotateLight * glm::vec4(-1.f, -1.f, -1.f, 1.f));
+        
+        gameObjects.emplace(pointLight.getId(), std::move(pointLight));
+    }
 }

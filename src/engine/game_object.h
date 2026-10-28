@@ -15,10 +15,9 @@ struct TransformComponent
     glm::mat3 normalMatrix();
 };
 
-struct RigidBody2dComponent
+struct PointLightComponent
 {
-    glm::vec2 velocity;
-    float mass{1.0f};
+    float lightIntensity = 1.f;
 };
 
 class GameObject
@@ -36,6 +35,11 @@ class GameObject
             return GameObject{currentId++};
         }
 
+        static GameObject makePointLight(
+            float intensity = 10.f,
+            float radius = 0.1f,
+            glm::vec3 color = glm::vec3{1.f});
+
         // Delete copy constructor and copy assignment operator to prevent copying of GameObject instances
         GameObject(const GameObject &) = delete;
         GameObject &operator=(const GameObject &) = delete;
@@ -45,10 +49,13 @@ class GameObject
         // Method to retrieve the unique identifier of the GameObject
         id_t getId() { return id; }
 
-        // Public member variables for the GameObject
-        std::shared_ptr<Model> model{};
+        // Public member variables for the GameObject's color, transformation, and optional components
         glm::vec3 color{};
         TransformComponent transform{};
+
+        // Optional pointer components
+        std::shared_ptr<Model> model{};
+        std::unique_ptr<PointLightComponent> pointLight = nullptr;
 
     private:
 
