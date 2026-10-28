@@ -51,7 +51,7 @@ void FirstApp::run()
 
     // Create a descriptor set layout for the global uniform buffer and allocate descriptor sets for each frame in flight
     auto globalSetLayout = DescriptorSetLayout::Builder(device)
-                            .addBinding(0, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, VK_SHADER_STAGE_VERTEX_BIT)
+                            .addBinding(0, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, VK_SHADER_STAGE_ALL_GRAPHICS)
                             .build();
 
     // Create descriptor sets for each frame in flight and write the UBO buffer info to the descriptor sets
@@ -104,7 +104,8 @@ void FirstApp::run()
                 frameTime,
                 commandBuffer,
                 camera,
-                globalDescriptorSets[frameIndex]};
+                globalDescriptorSets[frameIndex],
+                gameObjects};
 
             // Update
             GlobalUbo ubo{};
@@ -114,7 +115,7 @@ void FirstApp::run()
 
             // Render
             renderer.beginSwapChainRenderPass(commandBuffer);
-            simpleRenderSystem.renderGameObjects(frameInfo, gameObjects);
+            simpleRenderSystem.renderGameObjects(frameInfo);
             renderer.endSwapChainRenderPass(commandBuffer);
             renderer.endFrame();
         }
@@ -132,7 +133,7 @@ void FirstApp::loadGameObjects()
     flatVase.model = model;
     flatVase.transform.translation = {-.5f, .5f, 0.f};
     flatVase.transform.scale = {3.f, 1.5f, 3.f};
-    gameObjects.push_back(std::move(flatVase));
+    gameObjects.emplace(flatVase.getId(), std::move(flatVase));
 
     // Smooth vase
     model = Model::createModelFromFile(device, "models/testing/smooth_vase.obj");
@@ -140,7 +141,7 @@ void FirstApp::loadGameObjects()
     smoothVase.model = model;
     smoothVase.transform.translation = {.5f, .5f, 0.f};
     smoothVase.transform.scale = {3.f, 1.5f, 3.f};
-    gameObjects.push_back(std::move(smoothVase));
+    gameObjects.emplace(smoothVase.getId(), std::move(smoothVase));
 
     // Robot Copernicus
     model = Model::createModelFromFile(device, "models/robot-copernicus/source/low.zip/low.obj");
@@ -149,7 +150,7 @@ void FirstApp::loadGameObjects()
     robot.transform.translation = {0.f, 0.5f, 1.f};
     robot.transform.rotation = {glm::radians(180.f), .0f, .0f};
     robot.transform.scale = glm::vec3{0.5f};
-    gameObjects.push_back(std::move(robot));
+    gameObjects.emplace(robot.getId(), std::move(robot));
 
     // Floor
     model = Model::createModelFromFile(device, "models/testing/quad.obj");
@@ -157,5 +158,5 @@ void FirstApp::loadGameObjects()
     floor.model = model;
     floor.transform.translation = {0.f, 0.5f, 0.f};
     floor.transform.scale = {3.f, 1.f, 3.f};
-    gameObjects.push_back(std::move(floor));
+    gameObjects.emplace(floor.getId(), std::move(floor));
 }

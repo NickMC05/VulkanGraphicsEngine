@@ -1,10 +1,20 @@
 #version 450
 
-// Receives the interpolated vertex color.
-layout (location = 0) in vec3 fragColor;
+layout(location = 0) in vec3 fragColor;
+layout(location = 1) in vec3 fragPosWorld;
+layout(location = 2) in vec3 fragNormalWorld;
 
-// Outputs the final pixel color.
-layout (location = 0) out vec4 outColor;
+layout(location = 0) out vec4 outColor;
+
+// Stores shared scene data accessible to the shader.
+layout(set = 0, binding = 0) uniform GlobalUbo
+{
+    mat4 projectionViewMatrix;
+    vec4 ambientLightColor;
+    vec3 lightPosition;
+    vec4 lightColor;
+}
+ubo;
 
 // Stores transformation matrices shared with the shader.
 layout(push_constant) uniform Push
@@ -16,6 +26,12 @@ push;
 
 void main()
 {
-    // Outputs the color with full opacity.
-    outColor = vec4(fragColor, 1.0);
+    vec3 directionToLight = ubo.lightPosition - fragPosWorld;
+    float attenuation = 1.0 / dot(directionToLight, directionToLight); // Distance squared
+
+    vec3 lightColor = ubo.lightColor.xyz * ubo.lightColor.w * attenuation;
+    vec3 ambientLight = ubo.ambientLightColor.xyz * ubo.ambientLightColor.w;
+    vec3 diffuseLight = lightColor * max(dot(normalize(fragNormalWorld), normalize(directionToLight)), 0);
+
+    outColor = vec4((diffuseLight + ambientLight) * fragColor, 1.0);
 }

@@ -17,9 +17,7 @@ class SimpleRenderSystem
         SimpleRenderSystem(const SimpleRenderSystem &) = delete;
         SimpleRenderSystem &operator=(const SimpleRenderSystem &) = delete;
 
-        void renderGameObjects(
-            FrameInfo &frameInfo,
-            std::vector<GameObject> &gameObjects);
+        void renderGameObjects(FrameInfo &frameInfo);
 
     private:
 

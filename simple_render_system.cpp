@@ -65,7 +65,7 @@ void SimpleRenderSystem::createPipeline(VkRenderPass renderPass)
         pipelineConfig);
 }
 
-void SimpleRenderSystem::renderGameObjects(FrameInfo &frameInfo, std::vector<GameObject> &gameObjects)
+void SimpleRenderSystem::renderGameObjects(FrameInfo &frameInfo)
 {
     // Bind the graphics pipeline to the command buffer
     pipeline->bind(frameInfo.commandBuffer);
@@ -81,8 +81,13 @@ void SimpleRenderSystem::renderGameObjects(FrameInfo &frameInfo, std::vector<Gam
         0,
         nullptr);
 
-    for (auto &obj : gameObjects)
+    for (auto &kv : frameInfo.gameObjects)
     {
+        // Get a reference to the current GameObject from the map of game objects
+        auto &obj = kv.second;
+        if (obj.model == nullptr)
+            continue;
+
         // Set up the push constant data for the current GameObject
         SimplePushConstantData push{};
 
