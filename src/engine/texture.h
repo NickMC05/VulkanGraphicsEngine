@@ -13,8 +13,8 @@ class Texture
             const std::string &filepath,
             VkFormat format = VK_FORMAT_R8G8B8A8_SRGB,
             std::array<unsigned char, 4> fallback = {255, 255, 255, 255});
-        ~Texture();
 
+        ~Texture();
         Texture(const Texture &) = delete;
         Texture &operator=(const Texture &) = delete;
 

@@ -4,6 +4,7 @@
 #include "game_object.h"
 #include "renderer.h"
 #include "window.h"
+#include "imgui.h"
 #include <memory>
 #include <vector>
 
@@ -34,4 +35,5 @@ class FirstApp
         std::unique_ptr<DescriptorPool> globalPool{};
         std::unique_ptr<DescriptorSetLayout> textureSetLayout{};
         GameObject::Map gameObjects;
+        bool imguiInitialized = false;
 };

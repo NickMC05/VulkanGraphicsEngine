@@ -17,6 +17,7 @@ class Renderer
 
         VkRenderPass getSwapChainRenderPass() const { return swapChain->getRenderPass(); }
         float getAspectRatio() const { return swapChain->extentAspectRatio(); }
+        uint32_t getImageCount() const { return static_cast<uint32_t>(swapChain->imageCount()); }
         bool isFrameInProgress() const { return isFrameStarted; }
 
         VkCommandBuffer getCurrentCommandBuffer() const

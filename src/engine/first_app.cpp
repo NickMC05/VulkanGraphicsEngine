@@ -4,6 +4,8 @@
 #include "keyboard_movement_controller.h"
 #include "systems/simple_render_system.h"
 #include "systems/point_light_system.h"
+#include "imgui_impl_glfw.h"
+#include "imgui_impl_vulkan.h"
 #include <array>
 #include <chrono>
 #include <stdexcept>
@@ -34,7 +36,15 @@ FirstApp::FirstApp()
     loadGameObjects();
 }
 
-FirstApp::~FirstApp() {}
+FirstApp::~FirstApp()
+{
+    if (imguiInitialized)
+    {
+        ImGui_ImplVulkan_Shutdown();
+        ImGui_ImplGlfw_Shutdown();
+        ImGui::DestroyContext();
+    }
+}
 
 void FirstApp::run()
 {
@@ -78,6 +88,28 @@ void FirstApp::run()
         renderer.getSwapChainRenderPass(),
         globalSetLayout->getDescriptorSetLayout()};
 
+    IMGUI_CHECKVERSION();
+    ImGui::CreateContext();
+    ImGui::StyleColorsDark();
+    ImGui_ImplGlfw_InitForVulkan(window.getGLFWwindow(), true);
+
+    ImGui_ImplVulkan_InitInfo imguiInitInfo{};
+    imguiInitInfo.ApiVersion = VK_API_VERSION_1_0;
+    imguiInitInfo.Instance = device.getInstance();
+    imguiInitInfo.PhysicalDevice = device.physicalDeviceHandle();
+    imguiInitInfo.Device = device.device();
+    imguiInitInfo.QueueFamily = device.findPhysicalQueueFamilies().graphicsFamily;
+    imguiInitInfo.Queue = device.graphicsQueue();
+    imguiInitInfo.DescriptorPoolSize = 100;
+    imguiInitInfo.MinImageCount = SwapChain::MAX_FRAMES_IN_FLIGHT;
+    imguiInitInfo.ImageCount = renderer.getImageCount();
+    imguiInitInfo.PipelineInfoMain.RenderPass = renderer.getSwapChainRenderPass();
+    imguiInitInfo.PipelineInfoMain.Subpass = 0;
+    imguiInitInfo.PipelineInfoMain.MSAASamples = VK_SAMPLE_COUNT_1_BIT;
+    if (!ImGui_ImplVulkan_Init(&imguiInitInfo))
+        throw std::runtime_error("failed to initialize Dear ImGui Vulkan backend!");
+    imguiInitialized = true;
+
     // Create a camera and a viewer object for controlling the camera's position and orientation
     Camera camera{};
     auto viewerObject = GameObject::createGameObject();
@@ -100,6 +132,19 @@ void FirstApp::run()
         // Move the camera based on user input and update the camera's view matrix accordingly
         cameraController.moveInPlaneXZ(window.getGLFWwindow(), frameTime, viewerObject);
         camera.setViewYXZ(viewerObject.transform.translation, viewerObject.transform.rotation);
+
+        ImGui_ImplVulkan_NewFrame();
+        ImGui_ImplGlfw_NewFrame();
+        ImGui::NewFrame();
+        const glm::vec3 cameraPosition = camera.getPosition();
+        ImGui::SetNextWindowPos(ImVec2(10.0f, 10.0f), ImGuiCond_Always);
+        ImGui::Begin("Debug", nullptr, ImGuiWindowFlags_AlwaysAutoResize);
+        ImGui::Text(
+            "Camera position: (%.2f, %.2f, %.2f)",
+            cameraPosition.x,
+            cameraPosition.y,
+            cameraPosition.z);
+        ImGui::End();
 
         // Set the camera's projection matrix to a perspective projection with a field of view of 50 degrees, the aspect ratio of the renderer, and near/far clipping planes
         float aspect = renderer.getAspectRatio();
@@ -131,6 +176,8 @@ void FirstApp::run()
             // Order here matters
             simpleRenderSystem.renderGameObjects(frameInfo);
             pointLightSystem.render(frameInfo);
+            ImGui::Render();
+            ImGui_ImplVulkan_RenderDrawData(ImGui::GetDrawData(), commandBuffer);
 
             renderer.endSwapChainRenderPass(commandBuffer);
             renderer.endFrame();
