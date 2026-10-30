@@ -39,7 +39,7 @@ layout(push_constant) uniform Push
 }
 push;
 
-const float LIGHT_RADIUS = 0.05;
+const float LIGHT_RADIUS = 0.1;
 
 void main()
 {

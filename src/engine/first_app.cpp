@@ -17,8 +17,18 @@ FirstApp::FirstApp()
 {
     // Create a descriptor pool for allocating descriptor sets for uniform buffers
     globalPool = DescriptorPool::Builder(device)
-        .setMaxSets(SwapChain::MAX_FRAMES_IN_FLIGHT)
+        .setMaxSets(SwapChain::MAX_FRAMES_IN_FLIGHT + 100)
         .addPoolSize(VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, SwapChain::MAX_FRAMES_IN_FLIGHT)
+        .addPoolSize(VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 600)
+        .build();
+
+    textureSetLayout = DescriptorSetLayout::Builder(device)
+        .addBinding(0, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, VK_SHADER_STAGE_FRAGMENT_BIT)
+        .addBinding(1, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, VK_SHADER_STAGE_FRAGMENT_BIT)
+        .addBinding(2, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, VK_SHADER_STAGE_FRAGMENT_BIT)
+        .addBinding(3, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, VK_SHADER_STAGE_FRAGMENT_BIT)
+        .addBinding(4, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, VK_SHADER_STAGE_FRAGMENT_BIT)
+        .addBinding(5, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, VK_SHADER_STAGE_FRAGMENT_BIT)
         .build();
 
     loadGameObjects();
@@ -59,7 +69,8 @@ void FirstApp::run()
     SimpleRenderSystem simpleRenderSystem{
         device,
         renderer.getSwapChainRenderPass(),
-        globalSetLayout->getDescriptorSetLayout()};
+        globalSetLayout->getDescriptorSetLayout(),
+        textureSetLayout->getDescriptorSetLayout()};
 
     // Create a point light system for rendering point lights
     PointLightSystem pointLightSystem{
@@ -133,9 +144,28 @@ void FirstApp::run()
 void FirstApp::loadGameObjects()
 {
     // Flat vase
+    auto defaultAlbedo = std::make_shared<Texture>(device, "");
+    auto defaultNormal = std::make_shared<Texture>(
+        device, "", VK_FORMAT_R8G8B8A8_UNORM, std::array<unsigned char, 4>{128, 128, 255, 255});
+    auto defaultMap = std::make_shared<Texture>(
+        device, "", VK_FORMAT_R8G8B8A8_UNORM, std::array<unsigned char, 4>{255, 255, 255, 255});
+    std::array<std::shared_ptr<Texture>, 6> defaultTextures{
+        defaultAlbedo, defaultNormal, defaultMap, defaultMap, defaultMap, defaultMap};
+    std::array<VkDescriptorImageInfo, 6> defaultTextureInfos{};
+    for (size_t i = 0; i < defaultTextureInfos.size(); ++i)
+        defaultTextureInfos[i] = defaultTextures[i]->descriptorInfo();
+    VkDescriptorSet defaultTextureDescriptorSet = VK_NULL_HANDLE;
+    auto defaultWriter = DescriptorWriter(*textureSetLayout, *globalPool);
+    for (uint32_t i = 0; i < defaultTextureInfos.size(); ++i)
+        defaultWriter.writeImage(i, &defaultTextureInfos[i]);
+    if (!defaultWriter.build(defaultTextureDescriptorSet))
+        throw std::runtime_error("failed to allocate default texture descriptor set!");
+
     std::shared_ptr<Model> model = Model::createModelFromFile(device, "models/testing/flat_vase.obj");
     auto flatVase = GameObject::createGameObject();
     flatVase.model = model;
+    flatVase.textures = defaultTextures;
+    flatVase.textureDescriptorSet = defaultTextureDescriptorSet;
     flatVase.transform.translation = {-.5f, .5f, 0.f};
     flatVase.transform.scale = {3.f, 1.5f, 3.f};
     gameObjects.emplace(flatVase.getId(), std::move(flatVase));
@@ -144,6 +174,8 @@ void FirstApp::loadGameObjects()
     model = Model::createModelFromFile(device, "models/testing/smooth_vase.obj");
     auto smoothVase = GameObject::createGameObject();
     smoothVase.model = model;
+    smoothVase.textures = defaultTextures;
+    smoothVase.textureDescriptorSet = defaultTextureDescriptorSet;
     smoothVase.transform.translation = {.5f, .5f, 0.f};
     smoothVase.transform.scale = {3.f, 1.5f, 3.f};
     gameObjects.emplace(smoothVase.getId(), std::move(smoothVase));
@@ -152,6 +184,22 @@ void FirstApp::loadGameObjects()
     model = Model::createModelFromFile(device, "models/robot-copernicus/source/low.zip/low.obj");
     auto robot = GameObject::createGameObject();
     robot.model = model;
+    const std::string texturePath = "models/robot-copernicus/textures/";
+    robot.textures = {
+        std::make_shared<Texture>(device, texturePath + "4k_albedo.jpg"),
+        std::make_shared<Texture>(device, texturePath + "4k_Normal.jpg", VK_FORMAT_R8G8B8A8_UNORM),
+        std::make_shared<Texture>(device, texturePath + "4k_Specular.jpg", VK_FORMAT_R8G8B8A8_UNORM),
+        std::make_shared<Texture>(device, texturePath + "4k_Gloss.jpg", VK_FORMAT_R8G8B8A8_UNORM),
+        std::make_shared<Texture>(device, texturePath + "4k_AO_01.jpg", VK_FORMAT_R8G8B8A8_UNORM),
+        std::make_shared<Texture>(device, texturePath + "AO_global.jpg", VK_FORMAT_R8G8B8A8_UNORM)};
+    std::array<VkDescriptorImageInfo, 6> robotTextureInfos{};
+    for (size_t i = 0; i < robotTextureInfos.size(); ++i)
+        robotTextureInfos[i] = robot.textures[i]->descriptorInfo();
+    auto robotWriter = DescriptorWriter(*textureSetLayout, *globalPool);
+    for (uint32_t i = 0; i < robotTextureInfos.size(); ++i)
+        robotWriter.writeImage(i, &robotTextureInfos[i]);
+    if (!robotWriter.build(robot.textureDescriptorSet))
+        throw std::runtime_error("failed to allocate robot texture descriptor set!");
     robot.transform.translation = {0.f, 0.5f, 1.f};
     robot.transform.rotation = {glm::radians(180.f), 45.f, .0f};
     robot.transform.scale = glm::vec3{0.5f};
@@ -161,6 +209,8 @@ void FirstApp::loadGameObjects()
     model = Model::createModelFromFile(device, "models/testing/quad.obj");
     auto floor = GameObject::createGameObject();
     floor.model = model;
+    floor.textures = defaultTextures;
+    floor.textureDescriptorSet = defaultTextureDescriptorSet;
     floor.transform.translation = {0.f, 0.5f, 0.f};
     floor.transform.scale = {3.f, 1.f, 3.f};
     gameObjects.emplace(floor.getId(), std::move(floor));
@@ -177,7 +227,7 @@ void FirstApp::loadGameObjects()
 
     for (int i = 0; i < lightColors.size(); i++)
     {
-        auto pointLight = GameObject::makePointLight(0.2f);
+        auto pointLight = GameObject::makePointLight(0.75f);
         pointLight.color = lightColors[i];
 
         auto rotateLight = glm::rotate(

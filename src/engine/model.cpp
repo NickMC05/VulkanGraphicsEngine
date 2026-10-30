@@ -7,6 +7,7 @@
 #include <cassert>
 #include <cstring>
 #include <iostream>
+#include <cmath>
 #include <unordered_map>
 
 namespace std
@@ -154,6 +155,7 @@ std::vector<VkVertexInputAttributeDescription> Model::Vertex::getAttributeDescri
     attributeDescriptions.push_back({1, 0, VK_FORMAT_R32G32B32_SFLOAT, offsetof(Vertex, color)});
     attributeDescriptions.push_back({2, 0, VK_FORMAT_R32G32B32_SFLOAT, offsetof(Vertex, normal)});
     attributeDescriptions.push_back({3, 0, VK_FORMAT_R32G32_SFLOAT, offsetof(Vertex, uv)});
+    attributeDescriptions.push_back({4, 0, VK_FORMAT_R32G32B32_SFLOAT, offsetof(Vertex, tangent)});
     return attributeDescriptions;
 }
 
@@ -227,5 +229,33 @@ void Model::Builder::loadModel(const std::string &filepath)
             // Add the index of the unique vertex to the indices vector
             indices.push_back(uniqueVertices[vertex]);
         }
+    }
+
+    std::vector<glm::vec3> tangentSums(vertices.size(), glm::vec3{0.f});
+    for (size_t i = 0; i + 2 < indices.size(); i += 3)
+    {
+        Vertex &v0 = vertices[indices[i]];
+        Vertex &v1 = vertices[indices[i + 1]];
+        Vertex &v2 = vertices[indices[i + 2]];
+        glm::vec3 edge1 = v1.position - v0.position;
+        glm::vec3 edge2 = v2.position - v0.position;
+        glm::vec2 uvEdge1 = v1.uv - v0.uv;
+        glm::vec2 uvEdge2 = v2.uv - v0.uv;
+        float determinant = uvEdge1.x * uvEdge2.y - uvEdge1.y * uvEdge2.x;
+        if (std::abs(determinant) < 0.000001f)
+            continue;
+
+        glm::vec3 tangent = (edge1 * uvEdge2.y - edge2 * uvEdge1.y) / determinant;
+        tangentSums[indices[i]] += tangent;
+        tangentSums[indices[i + 1]] += tangent;
+        tangentSums[indices[i + 2]] += tangent;
+    }
+
+    for (size_t i = 0; i < vertices.size(); ++i)
+    {
+        if (glm::length(tangentSums[i]) > 0.000001f)
+            vertices[i].tangent = glm::normalize(tangentSums[i]);
+        else
+            vertices[i].tangent = glm::normalize(glm::cross(vertices[i].normal, glm::vec3{0.f, 1.f, 0.f}));
     }
 }

@@ -14,10 +14,14 @@ struct SimplePushConstantData
     glm::mat4 normalMatrix{1.f};
 };
 
-SimpleRenderSystem::SimpleRenderSystem(Device &device, VkRenderPass renderPass, VkDescriptorSetLayout globalSetLayout)
+SimpleRenderSystem::SimpleRenderSystem(
+    Device &device,
+    VkRenderPass renderPass,
+    VkDescriptorSetLayout globalSetLayout,
+    VkDescriptorSetLayout textureSetLayout)
     : device{device}
 {
-    createPipelineLayout(globalSetLayout);
+    createPipelineLayout(globalSetLayout, textureSetLayout);
     createPipeline(renderPass);
 }
 
@@ -26,7 +30,9 @@ SimpleRenderSystem::~SimpleRenderSystem()
     vkDestroyPipelineLayout(device.device(), pipelineLayout, nullptr);
 }
 
-void SimpleRenderSystem::createPipelineLayout(VkDescriptorSetLayout globalSetLayout)
+void SimpleRenderSystem::createPipelineLayout(
+    VkDescriptorSetLayout globalSetLayout,
+    VkDescriptorSetLayout textureSetLayout)
 {
     // Define a push constant range for passing data to shaders
     VkPushConstantRange pushConstantRange{};
@@ -35,7 +41,9 @@ void SimpleRenderSystem::createPipelineLayout(VkDescriptorSetLayout globalSetLay
     pushConstantRange.size = sizeof(SimplePushConstantData);
 
     // Create a vector of descriptor set layouts, including the global descriptor set layout
-    std::vector<VkDescriptorSetLayout> descriptorSetLayouts{globalSetLayout};
+    std::vector<VkDescriptorSetLayout> descriptorSetLayouts{
+        globalSetLayout,
+        textureSetLayout};
 
     // Set up the pipeline layout create info structure
     VkPipelineLayoutCreateInfo pipelineLayoutInfo{};
@@ -105,6 +113,15 @@ void SimpleRenderSystem::renderGameObjects(FrameInfo &frameInfo)
             &push);
 
         // Bind the model's vertex buffer and draw the model for the current GameObject
+        vkCmdBindDescriptorSets(
+            frameInfo.commandBuffer,
+            VK_PIPELINE_BIND_POINT_GRAPHICS,
+            pipelineLayout,
+            1,
+            1,
+            &obj.textureDescriptorSet,
+            0,
+            nullptr);
         obj.model->bind(frameInfo.commandBuffer);
         obj.model->draw(frameInfo.commandBuffer);
     }

@@ -17,7 +17,7 @@ struct GlobalUbo
     glm::mat4 projection{1.f};
     glm::mat4 view{1.f};
     glm::mat4 inverseView{1.f};
-    glm::vec4 ambientLightColor{1.f, 1.f, 1.f, .05f};   // w = ambient intensity
+    glm::vec4 ambientLightColor{1.f, 1.f, 1.f, .15f};   // w = ambient intensity
     PointLight pointLights[MAX_LIGHTS];
     int numLights;
 };

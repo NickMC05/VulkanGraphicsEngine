@@ -1,6 +1,8 @@
 #pragma once
 #include "model.h"
+#include "texture.h"
 #include <glm/gtc/matrix_transform.hpp>
+#include <array>
 #include <memory>
 #include <unordered_map>
 
@@ -55,6 +57,8 @@ class GameObject
 
         // Optional pointer components
         std::shared_ptr<Model> model{};
+        std::array<std::shared_ptr<Texture>, 6> textures{};
+        VkDescriptorSet textureDescriptorSet = VK_NULL_HANDLE;
         std::unique_ptr<PointLightComponent> pointLight = nullptr;
 
     private:

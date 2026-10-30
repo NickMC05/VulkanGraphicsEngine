@@ -32,5 +32,6 @@ class FirstApp
         Renderer renderer{window, device};
 
         std::unique_ptr<DescriptorPool> globalPool{};
+        std::unique_ptr<DescriptorSetLayout> textureSetLayout{};
         GameObject::Map gameObjects;
 };

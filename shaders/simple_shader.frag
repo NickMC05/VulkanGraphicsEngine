@@ -3,8 +3,17 @@
 layout(location = 0) in vec3 fragColor;
 layout(location = 1) in vec3 fragPosWorld;
 layout(location = 2) in vec3 fragNormalWorld;
+layout(location = 3) in vec2 fragUv;
+layout(location = 4) in vec3 fragTangentWorld;
 
 layout(location = 0) out vec4 outColor;
+
+layout(set = 1, binding = 0) uniform sampler2D albedoTexture;
+layout(set = 1, binding = 1) uniform sampler2D normalTexture;
+layout(set = 1, binding = 2) uniform sampler2D specularTexture;
+layout(set = 1, binding = 3) uniform sampler2D glossTexture;
+layout(set = 1, binding = 4) uniform sampler2D aoTexture;
+layout(set = 1, binding = 5) uniform sampler2D globalAoTexture;
 
 struct PointLight
 {
@@ -35,9 +44,19 @@ push;
 void main()
 {
     // Initializes ambient lighting and specular lighting
-    vec3 diffuseLight = ubo.ambientLightColor.xyz * ubo.ambientLightColor.w;
+    vec3 ambientLight = ubo.ambientLightColor.xyz * ubo.ambientLightColor.w;
+    vec3 diffuseLight = vec3(0.0);
     vec3 specularLight = vec3(0.0);
-    vec3 surfaceNormal = normalize(fragNormalWorld);
+    vec3 tangent = normalize(fragTangentWorld - fragNormalWorld * dot(fragNormalWorld, fragTangentWorld));
+    vec3 bitangent = normalize(cross(fragNormalWorld, tangent));
+    vec3 normalMap = texture(normalTexture, fragUv).xyz * 2.0 - 1.0;
+    vec3 surfaceNormal = normalize(
+        tangent * normalMap.x + bitangent * normalMap.y + fragNormalWorld * normalMap.z);
+    float specularStrength = texture(specularTexture, fragUv).r;
+    float gloss = texture(glossTexture, fragUv).r;
+    // AO_01 is the robot's UV-matched occlusion map. The global AO and
+    // internal ground AO images are scene/ground masks, not robot material maps.
+    float ambientOcclusion = mix(1.0, texture(aoTexture, fragUv).r, 0.35);
 
     // Calculates the camera's world position and viewing direction
     vec3 cameraPosWorld = ubo.invView[3].xyz;
@@ -62,10 +81,12 @@ void main()
         vec3 halfAngle = normalize(directionToLight + viewDirection);
         float blinnTerm = dot(surfaceNormal, halfAngle);
         blinnTerm = clamp(blinnTerm, 0, 1);
-        blinnTerm = pow(blinnTerm, 512.0); // higher values -> sharper highlight
-        specularLight += intensity * blinnTerm;
+        blinnTerm = pow(blinnTerm, mix(8.0, 512.0, gloss));
+        specularLight += intensity * blinnTerm * specularStrength;
     }
 
-    // Combines diffuse and specular lighting with the surface color
-    outColor = vec4(diffuseLight * fragColor + specularLight * fragColor, 1.0);
+    // Combines diffuse and specular lighting with the surface color and texture
+    vec3 albedo = texture(albedoTexture, fragUv).rgb;
+    vec3 lighting = ambientLight * ambientOcclusion + diffuseLight + specularLight;
+    outColor = vec4(lighting * albedo, 1.0);
 }

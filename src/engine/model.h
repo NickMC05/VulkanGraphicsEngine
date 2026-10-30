@@ -18,6 +18,7 @@ class Model
             glm::vec3 color{};
             glm::vec3 normal{};
             glm::vec2 uv{};
+            glm::vec3 tangent{};
 
             // Static methods to get binding and attribute descriptions for the vertex input
             static std::vector<VkVertexInputBindingDescription> getBindingDescriptions();
@@ -28,7 +29,8 @@ class Model
                 return position == other.position
                     && color == other.color
                     && normal == other.normal
-                    && uv == other.uv;
+                    && uv == other.uv
+                    && tangent == other.tangent;
             }
         };
 
